@@ -1220,11 +1220,17 @@ function aiDeploy(){
   aiState = { lanes: LANES.map((lz, i) => ({ cav:'wait', side: fastSides[i], cavT:0 })) };
 }
 
-function aiThink(){
-  const meAll = active(AI), enAll = alive(PLAYER);
+let autoBattle = false, LVL = 'normal';
+const aiStates = {};
+function aiThink(team){
+  team = team === undefined ? AI : team; const foe = team === AI ? PLAYER : AI;
+  LVL = team === AI ? difficulty : 'hard';
+  if (team === AI) aiStates[AI] = aiState; else if (!aiStates[PLAYER]) aiStates[PLAYER] = { lanes: LANES.map(() => ({ cav:'wait', side: Math.random()<.5?-1:1, cavT:0 })) };
+  const ST = aiStates[team];
+  const meAll = active(team), enAll = alive(foe), enemyBaseX = team === AI ? DEPLOY[PLAYER][0] + 4 : DEPLOY[AI][1] - 4;
   if (!meAll.length || !enAll.length) return;
   if (battleTime > 110){ meAll.forEach(u => { if (!u.target){ const ne = nearestEnemy(u, 999, e => !e.routing) || nearestEnemy(u, 999); if (ne){ u.order = { kind:'amove', x:ne.x, z:ne.z }; u.via = routeFor(u,ne.x,ne.z); } } }); return; }
-  if (!aiState.lanes) aiState = { lanes: LANES.map(() => ({ cav:'wait', side:1, cavT:0 })) };
+  if (!ST.lanes) ST.lanes = LANES.map(() => ({ cav:'wait', side:1, cavT:0 }));
   LANES.forEach((lz, L) => {
     const me = meAll.filter(u => laneOf(u.z) === L && !inRough(u.x, u.z) || (inRough(u.x,u.z) && u.order.kind === 'hold' && laneOf(u.z) === L));
     if (!me.length) return;
@@ -1233,12 +1239,12 @@ function aiThink(){
       // 이 갈래엔 적이 없음: 적 진영 쪽으로 밀고 가거나, 가까운 다른 갈래를 도움
       const enN = enAll.filter(e => !e.routing);
       me.forEach(u => { if (u.target || u.order.kind === 'amove' || u.order.kind === 'attack') return;
-        const reach = Math.abs(u.x - DEPLOY[PLAYER][0]) < 10;
-        if (!reach && battleTime < 70){ u.order = { kind:'amove', x: DEPLOY[PLAYER][0] + 4, z: clamp(u.z, lz - LANE_HW + 2, lz + LANE_HW - 2) }; u.via = routeFor(u, u.order.x, u.order.z); }
+        const reach = Math.abs(u.x - enemyBaseX) < 12;
+        if (!reach && battleTime < 70){ u.order = { kind:'amove', x: enemyBaseX, z: clamp(u.z, lz - LANE_HW + 2, lz + LANE_HW - 2) }; u.via = routeFor(u, u.order.x, u.order.z); }
         else { const ne = enN.reduce((b,e) => !b || dist(e,u) < dist(b,u) ? e : b, null); if (ne){ u.order = { kind:'amove', x:ne.x, z:ne.z }; u.via = routeFor(u, ne.x, ne.z); } } });
       return;
     }
-    aiThinkLane(me, en, aiState.lanes[L], lz);
+    aiThinkLane(me, en, ST.lanes[L], lz);
   });
 }
 function aiThinkLane(me, en, S, LZ){
@@ -1246,7 +1252,7 @@ function aiThinkLane(me, en, S, LZ){
   const enA = en.filter(e => !e.routing), enC = centroid(enA.length ? enA : en);
   const g = t => me.filter(u => u.type === t);
   const typesHere = ORDER_TYPES.filter(t => g(t).length);
-  if (difficulty === 'easy'){
+  if (LVL === 'easy'){
     typesHere.forEach(t => { const l = g(t); if (l.some(u => u.order.kind === 'hold' && !u.target)) groupOrder(l, enC.x, enC.z, 'amove'); });
     return;
   }
@@ -1255,7 +1261,7 @@ function aiThinkLane(me, en, S, LZ){
   let minGap = 999; me.forEach(a => enA.forEach(b => { const d = dist(a,b); if (d < minGap) minGap = d; }));
   const dirX = Math.sign(enC.x - centroid(me).x) || 1;
 
-  const advance = myRanged < enRanged*0.9 || battleTime > (difficulty==='hard' ? 16 : 24) || minGap < 18 || me.length > enA.length*1.4;
+  const advance = myRanged < enRanged*0.9 || battleTime > (LVL==='hard' ? 16 : 24) || minGap < 18 || me.length > enA.length*1.4;
   // 근접 병종: 각 병종 묶음마다 가장 가까운 적 근접 병력으로
   const meleeT = typesHere.filter(t => roleOf(t) === 'melee');
   meleeT.forEach(t => {
@@ -1286,7 +1292,7 @@ function aiThinkLane(me, en, S, LZ){
     if (!list.length) return;
     const R = list[0].T.range, splash = list[0].T.splash;
     let focus = null;
-    if (difficulty === 'hard' && kind === 'arrow'){ const lc = centroid(list); let bs = -1; enA.forEach(e => { if (dist(e, lc) <= R + 1){ const s = prio[e.type]*2 - e.hp/e.T.hp; if (s > bs){ bs = s; focus = e; } } }); }
+    if (LVL === 'hard' && kind === 'arrow'){ const lc = centroid(list); let bs = -1; enA.forEach(e => { if (dist(e, lc) <= R + 1){ const s = prio[e.type]*2 - e.hp/e.T.hp; if (s > bs){ bs = s; focus = e; } } }); }
     list.forEach(u => {
       const close = nearestEnemy(u, kind === 'stone' ? 7 : 5.5, e => !e.T.ranged && !e.routing);
       if (close){ u.order = { kind:'move', x: clamp(u.x-(close.x-u.x)*1.6-dirX*2,-HALF+1,HALF-1), z: clamp(u.z-(close.z-u.z)*1.2, zMin, zMax) }; u.target = null; u.via = []; return; }
@@ -1323,10 +1329,10 @@ function aiThinkLane(me, en, S, LZ){
     else if (S.cav === 'flank2'){ const wx = clamp(tc.x + dirX*5, -HALF+2, HALF-2), wz = clamp(tc.z + S.side*6, zMin, zMax); groupOrder(cav, wx, wz, 'move', 'wedge');
       if (Math.hypot(cc.x-wx, cc.z-wz) < 5 || esoft.some(s => dist(s,cc) < 7)) S.cav = 'charge'; }
     else if (S.cav === 'charge'){ cav.forEach(c => { const pool = esoft.length ? esoft : enA.filter(e => e.type !== 'spear' && e.type !== 'troll'), list = pool.length ? pool : (enA.length ? enA : en);
-        let best = null, bs = 1e9; list.forEach(e => { let s = dist(c,e); if (difficulty === 'hard'){ s += espear.filter(sp => dist(sp,e) < 4).length*6; if (e.type === 'art' || e.type === 'mage') s -= 4; } if (e.routing) s += 6; if (s < bs){ bs = s; best = e; } });
+        let best = null, bs = 1e9; list.forEach(e => { let s = dist(c,e); if (LVL === 'hard'){ s += espear.filter(sp => dist(sp,e) < 4).length*6; if (e.type === 'art' || e.type === 'mage') s -= 4; } if (e.routing) s += 6; if (s < bs){ bs = s; best = e; } });
         if (best && (!c.target || !c.target.alive || c.order.kind !== 'attack')){ c.order = { kind:'attack', unit:best, x:best.x, z:best.z }; c.target = best; c.via = []; } }); }
     else if (S.cav === 'regroup'){ const wx = clamp(cc.x - dirX*8, -HALF+2, HALF-2), wz = LZ + S.side*(LANE_HW-4); groupOrder(cav, wx, wz, 'move');
-      if (S.cavT > (difficulty === 'hard' ? 4 : 6)){ S.cav = 'flank2'; S.side = sideSafe(); } }
+      if (S.cavT > (LVL === 'hard' ? 4 : 6)){ S.cav = 'flank2'; S.side = sideSafe(); } }
   }
 }
 
@@ -1407,7 +1413,9 @@ function buildDeployBar(){
   const newMap = document.createElement('button'); newMap.textContent = '🗺️ 지형 바꾸기'; newMap.onclick = () => { clearBattle(); newTerrain(); buildDeployBar(); };
   const back = document.createElement('button'); back.textContent = '← 상점'; back.onclick = () => { clearBattle(); showShop(); };
   const go = document.createElement('button'); go.className = 'primary'; go.textContent = '전투 시작 ⚔️'; go.disabled = deployTypes().some(t => !alive(PLAYER,t).length); go.onclick = startBattle;
-  r2.append(back, auto, newMap, go);
+  const autoGo = document.createElement('button'); autoGo.className = 'primary'; autoGo.textContent = '🤖 자동으로 싸우기';
+  autoGo.onclick = () => { if (deployTypes().some(t => !alive(PLAYER,t).length)) autoDeploy(PLAYER, myRoster(), {}); autoBattle = true; aiStates[PLAYER] = null; startBattle(); };
+  r2.append(back, auto, newMap, go, autoGo);
   bottom.append(r1, r2);
 }
 function buildBattleBar(){
@@ -1427,7 +1435,9 @@ function buildBattleBar(){
   mode.onclick = () => { moveMode = moveMode === 'amove' ? 'move' : 'amove'; buildBattleBar(); };
   const stop = document.createElement('button'); stop.className = 'sm'; stop.textContent = '✋ 정지';
   stop.onclick = () => selList().forEach(u => { u.order = { kind:'hold', x:u.x, z:u.z }; u.target = null; u.via = []; });
-  r2.append(mode, stop);
+  const ab = document.createElement('button'); ab.className = 'sm' + (autoBattle ? ' on' : ''); ab.textContent = autoBattle ? '🤖 자동 전투 ON' : '🤖 자동 전투';
+  ab.onclick = () => { autoBattle = !autoBattle; if (autoBattle){ aiStates[PLAYER] = null; units.forEach(u => { if (u.team === PLAYER && u.order.kind === 'hold') u.target = null; }); setHint('🤖 자동 전투: 내 군대도 AI가 지휘해요 (직접 명령도 가능)'); } else setHint('자동 전투 끔: 직접 지휘하세요'); buildBattleBar(); };
+  r2.append(mode, stop, ab);
   bottom.append(r1, r2);
 }
 function refreshBattleCounts(){
@@ -1647,7 +1657,7 @@ function loop(now){
   const dt = Math.max(0, Math.min(0.05, (now - last)/1000)); last = now;
   if (phase === 'battle' && !paused){
     const sdt = dt*speedMul; battleTime += sdt; aiTimer -= sdt;
-    if (aiTimer <= 0){ aiThink(); aiTimer = difficulty === 'hard' ? 0.35 : difficulty === 'easy' ? 2 : 0.9; }
+    if (aiTimer <= 0){ aiThink(AI); if (autoBattle) aiThink(PLAYER); aiTimer = difficulty === 'hard' ? 0.35 : difficulty === 'easy' ? 2 : 0.9; }
     const steps = Math.ceil(sdt/0.025);
     for (let i=0;i<steps;i++){ const h = sdt/steps; units.forEach(u => { if (u.alive) updateUnit(u, h); }); separate(); updateProjectiles(h); }
     uiTimer -= dt; if (uiTimer <= 0){ uiTimer = 0.4; refreshBattleCounts(); }
@@ -1690,7 +1700,7 @@ terrain = makeTerrainData(); buildTerrain(); showZones(false);
 onResize(); loadModels(); showMenu();
 requestAnimationFrame(loop);
 
-window.__game = { units: () => units, TYPES, setDiff: d => difficulty = d, newSeries, series: () => series, shopBuy, aiShop, autoDeploy, newTerrain: () => { terrain = makeTerrainData(); }, startBattle, state: () => ({ phase, battleTime }), terrain: () => terrain, setUseModels: v => useModels = v, route: routeFor };
+window.__game = { units: () => units, TYPES, setDiff: d => difficulty = d, newSeries, series: () => series, shopBuy, aiShop, autoDeploy, newTerrain: () => { terrain = makeTerrainData(); }, startBattle, state: () => ({ phase, battleTime }), terrain: () => terrain, setUseModels: v => useModels = v, setAuto: v => { autoBattle = v; }, route: routeFor };
 })();
 </script>
 </body>
