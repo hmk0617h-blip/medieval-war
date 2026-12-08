@@ -47,6 +47,8 @@
   input.num { width:52px; font:inherit; font-size:16px; text-align:center; background:#11151b; color:#fff; border:2px solid rgba(255,255,255,.2); border-radius:8px; padding:6px 2px; }
   #mini { position:fixed; right:10px; top:58px; width:116px; height:116px; border-radius:10px; border:2px solid rgba(255,255,255,.35); background:#2a3320; touch-action:none; z-index:5; box-shadow:0 2px 10px rgba(0,0,0,.4); }
   #loading { right:auto !important; left:10px; }
+  #selbox { position:fixed; display:none; border:2px dashed #ffe066; background:rgba(255,224,102,.12); pointer-events:none; z-index:6; }
+  .lab { align-self:center; font-size:13px; opacity:.85; margin-right:4px; }
 </style>
 </head>
 <body>
@@ -211,7 +213,7 @@ let phase = 'menu';
 const emptyRoster = () => { const r = {}; ORDER_TYPES.forEach(t => r[t] = 0); return r; };
 let series = null;   // { round, wins:[p,a], gold:[p,a], roster:[{},{}], bought:{} , last:null }
 let units = [], projectiles = [];
-let selected = null, selUnit = null, placingType = null, moveMode = 'amove';
+let selected = null, selUnit = null, selGroup = null, boxMode = false, placeCount = 0, placingType = null, moveMode = 'amove';
 const formOf = {}; ORDER_TYPES.forEach(t => formOf[t] = 'keep');
 let paused = false, speedMul = 1, battleTime = 0, aiTimer = 0, routT = { [PLAYER]:0, [AI]:0 };
 let aiState = { cav:'wait', side:1, cavT:0 };
@@ -363,13 +365,13 @@ const VOICE = {
   elf:   { cry:'elf', p:1.3, r:0.85, lines:['숲이 우리를 지킨다.','바람을 읽고... 쏴라.','별빛이 우리를 인도하리라.'], ack:['조용히 움직여라.','바람을 따라.'] },
   troll: { cry:'roar', p:0.1, r:0.6, lines:['트롤... 배고파...','다... 으깬다...','작은 것들... 짓밟는다...'], ack:['쿵... 간다...','으깬다...'] },
   were:  { cry:'howl', p:0.2, r:0.8, lines:['보름달이 떴다... 사냥이다!','네 심장 소리가 들린다...','크르르... 피 냄새...'], ack:['크르릉!','사냥이다!'] },
-  skel:  { cry:'gob', p:0.6, r:1.3, lines:['딸그락... 딸그락...','죽음은... 끝이 아니다...'], ack:['딸그락!','...간다...'] },
-  priest:{ cry:'elf', p:1.0, r:0.9, lines:['빛이 우리를 지키리라!','상처 입은 자들이여, 내게 오라.'], ack:['축복을!','빛과 함께.'] },
-  assassin:{ cry:'none', p:0.9, r:1.15, lines:['그림자 속에서...','표적은 이미 죽었다.'], ack:['...','조용히.'] },
-  golem: { cry:'roar', p:0.1, r:0.55, lines:['명령... 수행...','돌은... 부서지지 않는다...'], ack:['쿵...','이동...'] },
-  griffon:{ cry:'howl', p:1.2, r:1.1, lines:['하늘에서 내리꽂는다!','날개를 펴라!'], ack:['날아라!','급강하!'] },
-  mammoth:{ cry:'roar', p:0.6, r:0.9, lines:['짓밟아라! 길을 열어라!','탑 위 궁수, 쏴라!'], ack:['전진!','돌진!'] },
-  dragon:{ cry:'roar', p:0.05, r:0.6, lines:['불타라... 모두 재가 되어라.','하찮은 것들이 감히 용에게!'], ack:['크오오...','불의 시간이다.'] },
+  skel:  { cry:'gob', p:0.6, r:1.3, lines:['우리는... 다시 일어난다...', '딸그락... 딸그락...','죽음은... 끝이 아니다...'], ack:['딸그락!','...간다...'] },
+  priest:{ cry:'elf', p:1.0, r:0.9, lines:['신이 우리와 함께하신다!', '빛이 우리를 지키리라!','상처 입은 자들이여, 내게 오라.'], ack:['축복을!','빛과 함께.'] },
+  assassin:{ cry:'none', p:0.9, r:1.15, lines:['아무도 나를 보지 못하지.', '그림자 속에서...','표적은 이미 죽었다.'], ack:['...','조용히.'] },
+  golem: { cry:'roar', p:0.1, r:0.55, lines:['적... 분쇄...', '명령... 수행...','돌은... 부서지지 않는다...'], ack:['쿵...','이동...'] },
+  griffon:{ cry:'howl', p:1.2, r:1.1, lines:['바람을 타라! 하늘은 우리 것이다!', '하늘에서 내리꽂는다!','날개를 펴라!'], ack:['날아라!','급강하!'] },
+  mammoth:{ cry:'roar', p:0.6, r:0.9, lines:['대지가 울린다! 앞을 막지 마라!', '짓밟아라! 길을 열어라!','탑 위 궁수, 쏴라!'], ack:['전진!','돌진!'] },
+  dragon:{ cry:'roar', p:0.05, r:0.6, lines:['내 그림자 아래 무릎 꿇어라.', '불타라... 모두 재가 되어라.','하찮은 것들이 감히 용에게!'], ack:['크오오...','불의 시간이다.'] },
   vamp:  { cry:'evil', p:0.45, r:0.75, lines:['밤은 나의 것이다.','너희의 피를 내게 바쳐라!','영원한 어둠에 오신 것을 환영하지.'], ack:['어둠과 함께.','피의 향연이다.'] }
 };
 const Voice = (() => {
@@ -1172,7 +1174,7 @@ function updateMorale(u, dt){
     units.forEach(o => { if (o.alive && o.team === u.team && o !== u && dist(o,u) < 6) moraleHit(o, 3); });
   } else if (u.routing && u.morale > 50 && !nearestEnemy(u, 10)){
     u.routing = false; u.order = { kind:'hold', x:u.x, z:u.z }; u.via = []; u.disc.material = MAT.teamDisc[u.team]; u.fg.material = MAT.hp[u.team];
-    if (((selected && (selected === 'all' || selected === u.type)) || selUnit === u) && u.team === PLAYER) u.ring.visible = true;
+    if (((selected && (selected === 'all' || selected === u.type)) || selUnit === u || (selGroup && selGroup.includes(u))) && u.team === PLAYER) u.ring.visible = true;
   }
 }
 function updateUnit(u, dt){
@@ -1517,22 +1519,45 @@ function showShop(){
   overlay.classList.remove('hidden'); updateSeriesPill();
 }
 function deployTypes(){ return ORDER_TYPES.filter(t => myRoster()[t] > 0); }
+function boxBtn(){ const b = document.createElement('button'); b.className = 'sm' + (boxMode ? ' on' : ''); b.textContent = boxMode ? '⬚ 드래그로 고르는 중…' : '⬚ 드래그 선택';
+  b.onclick = () => { boxMode = !boxMode; setHint(boxMode ? '화면을 드래그해서 상자 안의 내 병사를 고르세요 (PC는 Shift+드래그도 됨)' : ''); phase === 'battle' ? buildBattleBar() : buildDeployBar(); }; return b; }
+function groupPick(list){
+  selGroup = list; selUnit = null; selected = null; showRings();
+  const cnt = {}; list.forEach(u => cnt[u.type] = (cnt[u.type]||0) + 1); const top = Object.keys(cnt).sort((a,b) => cnt[b]-cnt[a])[0];
+  Voice.select(top, list.length);
+  setHint(`👥 ${list.length}명 선택 (` + Object.keys(cnt).map(t => TYPES[t].icon + cnt[t]).join(' ') + ') · ' + (phase === 'battle' ? '왼클릭 = 공격 · 우클릭 = 이동만' : '파란 구역을 누르면 통째로 옮김'));
+  phase === 'battle' ? buildBattleBar() : buildDeployBar();
+}
+function remainingOf(t){ return Math.max(0, myRoster()[t] - alive(PLAYER, t).length); }
+function placeRemaining(){ const D0 = DEPLOY[PLAYER][0]; let i = 0;
+  deployTypes().forEach(t => { const n = remainingOf(t); if (n){ placeGroup(t, PLAYER, D0 + 3 + (i % 4)*3.5, LANES[1] + ((i/4|0) - 1)*8, n, true); i++; } }); }
 function buildDeployBar(){
   bottom.innerHTML = '';
   const r1 = document.createElement('div'); r1.className = 'row';
-  deployTypes().forEach(t => { const T = TYPES[t], placed = alive(PLAYER,t).length > 0;
-    const b = document.createElement('button'); b.className = 'ub' + (placingType===t ? ' on' : '');
-    b.innerHTML = `<span class="ic">${T.icon}</span><span class="nm">${T.name}</span><span class="ct">${placed ? '배치 ✓' : myRoster()[t]+'명'}</span>`;
-    b.onclick = () => { placingType = t; buildDeployBar(); setHint(`${T.name} ${myRoster()[t]}명: 파란 구역을 눌러 배치 (다시 누르면 옮겨짐)`); };
+  deployTypes().forEach(t => { const T = TYPES[t], tot = myRoster()[t], on = tot - remainingOf(t);
+    const b = document.createElement('button'); b.className = 'ub' + (placingType===t && !selGroup ? ' on' : '');
+    b.innerHTML = `<span class="ic">${T.icon}</span><span class="nm">${T.name}</span><span class="ct">${on === tot ? '배치 ✓' : on + '/' + tot}</span>`;
+    b.onclick = () => { placingType = t; selGroup = null; selUnit = null; showRings(); placeCount = 0; buildDeployBar(); setHint(`${T.name}: 몇 명 놓을지 고르고 파란 구역을 누르세요 (남은 ${remainingOf(t)}명)`); };
     r1.appendChild(b); });
+  if (placingType && myRoster()[placingType]){ const T = TYPES[placingType], rem = remainingOf(placingType);
+    const r0 = document.createElement('div'); r0.className = 'row';
+    const lab = document.createElement('span'); lab.className = 'lab'; lab.textContent = `${T.icon} ${T.name} 한 번에`; r0.appendChild(lab);
+    [1, 5, 10, 0].forEach(n => { const b = document.createElement('button'); b.className = 'sm' + (placeCount === n ? ' on' : ''); b.textContent = n ? n + '명' : '남은 전부(' + rem + ')';
+      b.onclick = () => { placeCount = n; buildDeployBar(); }; r0.appendChild(b); });
+    const inp = document.createElement('input'); inp.className = 'num'; inp.type = 'number'; inp.min = 1; inp.max = Math.max(1, rem); inp.placeholder = '직접'; if (placeCount && ![1,5,10].includes(placeCount)) inp.value = placeCount;
+    inp.onchange = () => { placeCount = Math.max(1, Math.floor(+inp.value || 1)); buildDeployBar(); }; r0.appendChild(inp);
+    const clr = document.createElement('button'); clr.className = 'sm'; clr.textContent = '↺ 이 병종 다시 놓기';
+    clr.onclick = () => { alive(PLAYER, placingType).forEach(u => { u.alive = false; removeUnitMesh(u); }); units = units.filter(u => u.alive); buildDeployBar(); }; r0.appendChild(clr);
+    bottom.appendChild(r0); }
   const r2 = document.createElement('div'); r2.className = 'row';
   const auto = document.createElement('button'); auto.textContent = '자동 배치'; auto.onclick = () => { autoDeploy(PLAYER, myRoster(), {}); buildDeployBar(); };
   const newMap = document.createElement('button'); newMap.textContent = '🗺️ 지형 바꾸기'; newMap.onclick = () => { clearBattle(); newTerrain(); buildDeployBar(); };
   const back = document.createElement('button'); back.textContent = '← 상점'; back.onclick = () => { clearBattle(); showShop(); };
-  const go = document.createElement('button'); go.className = 'primary'; go.textContent = '전투 시작 ⚔️'; go.disabled = deployTypes().some(t => !alive(PLAYER,t).length); go.onclick = startBattle;
+  const go = document.createElement('button'); go.className = 'primary'; go.textContent = '전투 시작 ⚔️'; go.disabled = !alive(PLAYER).length;
+  go.onclick = () => { if (deployTypes().some(t => remainingOf(t))){ placeRemaining(); setHint('남은 병사는 중앙 뒤쪽에 자동으로 놓았어요'); } startBattle(); };
   const autoGo = document.createElement('button'); autoGo.className = 'primary'; autoGo.textContent = '🤖 자동으로 싸우기';
-  autoGo.onclick = () => { if (deployTypes().some(t => !alive(PLAYER,t).length)) autoDeploy(PLAYER, myRoster(), {}); autoBattle = true; aiStates[PLAYER] = null; startBattle(); };
-  r2.append(back, auto, newMap, go, autoGo);
+  autoGo.onclick = () => { if (!alive(PLAYER).length) autoDeploy(PLAYER, myRoster(), {}); else if (deployTypes().some(t => remainingOf(t))) placeRemaining(); autoBattle = true; aiStates[PLAYER] = null; startBattle(); };
+  r2.append(back, boxBtn(), auto, newMap, go, autoGo);
   bottom.append(r1, r2);
 }
 function buildBattleBar(){
@@ -1540,12 +1565,14 @@ function buildBattleBar(){
   const r1 = document.createElement('div'); r1.className = 'row';
   const mk = (key, icon, name, n) => { const b = document.createElement('button'); b.className = 'ub' + (selected===key ? ' on' : ''); b.dataset.type = key;
     b.innerHTML = `<span class="ic">${icon}</span><span class="nm">${name}</span><span class="ct">${n}</span>`; b.disabled = !n; b.onclick = () => select(key); r1.appendChild(b); };
+  if (selGroup && selList().length){ const b = document.createElement('button'); b.className = 'ub on'; b.innerHTML = `<span class="ic">👥</span><span class="nm">묶음</span><span class="ct">${selList().length}명 ✕</span>`;
+    b.onclick = () => { selGroup = null; showRings(); setHint(''); buildBattleBar(); }; r1.appendChild(b); }
   if (selUnit && selUnit.alive){ const b = document.createElement('button'); b.className = 'ub on'; b.innerHTML = `<span class="ic">👤</span><span class="nm">${TYPES[selUnit.type].name}</span><span class="ct">1명 ✕</span>`;
     b.onclick = () => pickUnit(selUnit); r1.appendChild(b); }
   mk('all', '🚩', '전체', active(PLAYER).length);
   ORDER_TYPES.forEach(t => { if (alive(PLAYER,t).length || units.some(u => u.team === PLAYER && u.type === t)) mk(t, TYPES[t].icon, TYPES[t].name, active(PLAYER,t).length); });
   const r2 = document.createElement('div'); r2.className = 'row';
-  const cur = selected && selected !== 'all' ? formOf[selected] : null; const noForm = !selected || !!selUnit;
+  const cur = selected && selected !== 'all' ? formOf[selected] : null; const noForm = !selected || !!selUnit || !!selGroup;
   FORMS.forEach(([k, label]) => { const b = document.createElement('button'); b.className = 'sm' + (cur === k ? ' on' : ''); b.textContent = label; b.disabled = noForm;
     b.onclick = () => setForm(k); r2.appendChild(b); });
   const mode = document.createElement('button'); mode.className = 'sm'; mode.textContent = moveMode === 'amove' ? '⚔️ 싸우며 이동' : '🏃 이동만';
@@ -1554,21 +1581,23 @@ function buildBattleBar(){
   stop.onclick = () => selList().forEach(u => { u.order = { kind:'hold', x:u.x, z:u.z }; u.target = null; u.via = []; });
   const ab = document.createElement('button'); ab.className = 'sm' + (autoBattle ? ' on' : ''); ab.textContent = autoBattle ? '🤖 자동 전투 ON' : '🤖 자동 전투';
   ab.onclick = () => { autoBattle = !autoBattle; if (autoBattle){ aiStates[PLAYER] = null; units.forEach(u => { if (u.team === PLAYER && u.order.kind === 'hold') u.target = null; }); setHint('🤖 자동 전투: 내 군대도 AI가 지휘해요 (직접 명령도 가능)'); } else setHint('자동 전투 끔: 직접 지휘하세요'); buildBattleBar(); };
-  r2.append(mode, stop, ab);
+  r2.append(boxBtn(), mode, stop, ab);
   bottom.append(r1, r2);
 }
 function refreshBattleCounts(){
   if (selUnit && (!selUnit.alive || selUnit.routing)){ selUnit = null; showRings(); buildBattleBar(); return; }
+  if (selGroup && !selList().length){ selGroup = null; showRings(); buildBattleBar(); return; }
   bottom.querySelectorAll('[data-type]').forEach(b => { const t = b.dataset.type, n = t === 'all' ? active(PLAYER).length : active(PLAYER, t).length;
     const ct = b.querySelector('.ct'); if (ct) ct.textContent = n; b.disabled = n === 0; });
 }
-function selList(){ if (selUnit) return selUnit.alive && !selUnit.routing ? [selUnit] : []; if (!selected) return []; return selected === 'all' ? active(PLAYER) : active(PLAYER, selected); }
+function selList(){ if (selGroup) return selGroup.filter(u => u.alive && !u.routing); if (selUnit) return selUnit.alive && !selUnit.routing ? [selUnit] : []; if (!selected) return []; return selected === 'all' ? active(PLAYER) : active(PLAYER, selected); }
 function showRings(){ units.forEach(u => { if (u.ring) u.ring.visible = false; }); selList().forEach(u => u.ring.visible = true); }
 function pickUnit(u){
+  selGroup = null;
   if (selUnit === u){ selUnit = null; showRings(); setHint(''); if (phase === 'battle') buildBattleBar(); return; }
   selUnit = u; selected = null; showRings();
   Voice.select(u.type, 1);
-  setHint(`${TYPES[u.type].icon} ${TYPES[u.type].name}${u.perk ? ' [' + u.perk.n + ': ' + u.perk.d + ']' : ''} · 체력 ${Math.round(u.hp)} · ` + (phase === 'battle' ? '땅 = 이동 · 적 = 공격 · 다시 누르면 해제' : '파란 구역을 누르면 그 자리로 옮김'));
+  setHint(`${TYPES[u.type].icon} ${TYPES[u.type].name}${u.perk ? ' [' + u.perk.n + ': ' + u.perk.d + ']' : ''} · 체력 ${Math.round(u.hp)} · ` + (phase === 'battle' ? '왼클릭 = 공격(싸우며 이동) · 우클릭 = 이동만 · 다시 누르면 해제' : '파란 구역을 누르면 그 자리로 옮김'));
   if (phase === 'battle') buildBattleBar();
 }
 // 화면에서 누른 위치에 가장 가까운 유닛 (몸통 기준)
@@ -1585,7 +1614,7 @@ function unitAtScreen(cx, cy, team){
   return best;
 }
 function select(t){
-  selUnit = null;
+  selUnit = null; selGroup = null;
   selected = selected === t ? null : t;
   showRings();
   if (selected) Voice.select(selected, selList().length);
@@ -1644,16 +1673,47 @@ function groundAt(cx, cy){
   gplane.constant = 0; return p;
 }
 let down = null;
-canvas.addEventListener('pointerdown', e => { down = { x:e.clientX, y:e.clientY, moved:false, t0:camTarget.clone(), g:groundAt(e.clientX, e.clientY) }; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', e => { if (!down) return; if (Math.hypot(e.clientX-down.x, e.clientY-down.y) > 10) down.moved = true;
+const selBox = document.createElement('div'); selBox.id = 'selbox'; document.body.appendChild(selBox);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { down = { x:e.clientX, y:e.clientY, btn:e.button, mouse: e.pointerType === 'mouse', moved:false, t0:camTarget.clone(), g:groundAt(e.clientX, e.clientY), box: (boxMode || e.shiftKey) && (phase === 'deploy' || phase === 'battle') }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (!down || !down.box) return; const x0 = Math.min(down.x, e.clientX), y0 = Math.min(down.y, e.clientY);
+  if (Math.hypot(e.clientX-down.x, e.clientY-down.y) > 10) down.moved = true;
+  Object.assign(selBox.style, { display:'block', left:x0+'px', top:y0+'px', width:Math.abs(e.clientX-down.x)+'px', height:Math.abs(e.clientY-down.y)+'px' }); }, true);
+canvas.addEventListener('pointermove', e => { if (!down || down.box) return; if (Math.hypot(e.clientX-down.x, e.clientY-down.y) > 10) down.moved = true;
   if (down.moved && down.g){ camTarget.copy(down.t0); updateCamera(); const g = groundAt(e.clientX, e.clientY); if (g){ camTarget.set(clamp(down.t0.x + down.g.x - g.x, -HALF+4, HALF-4), 0, clamp(down.t0.z + down.g.z - g.z, -HALF+4, HALF-4)); updateCamera(); } } });
 canvas.addEventListener('pointerup', e => {
-  if (!down) return; const tap = !down.moved; down = null; if (!tap) return;
+  if (!down) return;
+  if (down.box && down.moved){ selBox.style.display = 'none';
+    const x0 = Math.min(down.x, e.clientX), x1 = Math.max(down.x, e.clientX), y0 = Math.min(down.y, e.clientY), y1 = Math.max(down.y, e.clientY), v = new THREE.Vector3();
+    const r = canvas.getBoundingClientRect();
+    const got = units.filter(u => { if (!u.alive || u.team !== PLAYER || u.routing) return false; v.set(u.x, unitY(u) + 0.8, u.z).project(camera);
+      const sx = (v.x+1)/2*r.width + r.left, sy = (1-v.y)/2*r.height + r.top; return sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1; });
+    down = null; boxMode = false;
+    if (got.length) groupPick(got); else { setHint('상자 안에 내 병사가 없어요'); phase === 'battle' ? buildBattleBar() : buildDeployBar(); }
+    return; }
+  selBox.style.display = 'none';
+  const tap = !down.moved, right = down.btn === 2, mouse = down.mouse; down = null; if (!tap) return;
   const p = groundAt(e.clientX, e.clientY); if (!p) return;
+  // 마우스: 왼쪽 = 공격(싸우며 이동/적 공격), 오른쪽 = 이동만(싸우던 중이어도 바로 빠져나감). 터치는 아래 버튼 모드를 따름
+  const mode = right ? 'move' : mouse ? 'amove' : moveMode;
+  if (phase === 'battle' && right){
+    const list = selList(); if (!list.length){ setHint('먼저 병사를 고르세요'); return; }
+    const c = centroid(list);
+    if (selGroup || selected === 'all') ORDER_TYPES.forEach(t => { const l = list.filter(u => u.type === t); if (l.length){ const lc = centroid(l); groupOrder(l, p.x + (lc.x-c.x)*(selGroup ? 1 : 0.8), p.z + (lc.z-c.z)*(selGroup ? 1 : 0.8), 'move', selGroup ? 'keep' : formOf[t]); } });
+    else groupOrder(list, p.x, p.z, 'move', selUnit ? 'keep' : formOf[selected]);
+    list.forEach(u => { u.target = null; });
+    marker(p.x, p.z, 0x7dd3ff); Voice.ack(list[0].type); return;
+  }
   if (phase === 'deploy' || phase === 'battle'){
     const mine = unitAtScreen(e.clientX, e.clientY, PLAYER);
     const foe = phase === 'battle' && selList().length ? unitAtScreen(e.clientX, e.clientY, AI) : null;
     if (mine && !foe){ pickUnit(mine); return; }
+  }
+  if (phase === 'deploy' && selGroup){
+    const list = selList(); if (!list.length){ selGroup = null; return; } const c = centroid(list);
+    let dx = p.x - c.x, dz = p.z - c.z;
+    list.forEach(u => { u.x = clamp(u.x + dx, DEPLOY[PLAYER][0], DEPLOY[PLAYER][1]); u.z = clamp(u.z + dz, -HALF+1, HALF-1); u.order = { kind:'hold', x:u.x, z:u.z }; u.via = []; });
+    marker(p.x, p.z, 0xffd84a); setHint(`👥 ${list.length}명 옮김 · 다시 누르면 또 옮겨요`); return;
   }
   if (phase === 'deploy' && selUnit){
     if (p.x < DEPLOY[PLAYER][0] - 1 || p.x > DEPLOY[PLAYER][1] + 1){ setHint('파란 구역(오른쪽) 안으로만 옮길 수 있어요'); return; }
@@ -1663,20 +1723,24 @@ canvas.addEventListener('pointerup', e => {
   if (phase === 'deploy'){
     if (!placingType){ setHint('먼저 아래에서 병종을 고르세요'); return; }
     if (p.x < DEPLOY[PLAYER][0] - 2){ setHint('파란 구역(오른쪽) 안에만 배치할 수 있어요'); return; }
-    placeGroup(placingType, PLAYER, p.x, p.z, myRoster()[placingType]);
-    const next = deployTypes().find(t => !alive(PLAYER,t).length);
-    if (next){ placingType = next; setHint(`${TYPES[next].name} ${myRoster()[next]}명: 파란 구역을 눌러 배치`); } else setHint('모두 배치 완료! 바꾸려면 병종을 다시 고르세요');
+    const rem = remainingOf(placingType);
+    if (!rem){ setHint(`${TYPES[placingType].name}는 다 놓았어요. 다시 놓으려면 '↺ 이 병종 다시 놓기'`); return; }
+    const n = placeCount ? Math.min(placeCount, rem) : rem;
+    placeGroup(placingType, PLAYER, clamp(p.x, DEPLOY[PLAYER][0], DEPLOY[PLAYER][1]), p.z, n, true); marker(p.x, p.z, 0x5aa0ff);
+    if (remainingOf(placingType)) setHint(`${TYPES[placingType].name} ${n}명 놓음 · 남은 ${remainingOf(placingType)}명`);
+    else { const next = deployTypes().find(t => remainingOf(t)); if (next){ placingType = next; placeCount = 0; setHint(`${TYPES[next].name}: 남은 ${remainingOf(next)}명`); } else setHint('모두 배치 완료! 드래그 선택으로 묶어서 옮길 수도 있어요'); }
     buildDeployBar();
   } else if (phase === 'battle'){
     const list = selList(); if (!list.length){ setHint('먼저 아래에서 병종을 고르세요'); return; }
     let enemy = unitAtScreen(e.clientX, e.clientY, AI), bd = 1.6;
     if (!enemy) units.forEach(u => { if (u.alive && u.team === AI){ const d = Math.hypot(u.x-p.x, u.z-p.z) - u.T.r; if (d < bd){ bd = d; enemy = u; } } });
-    const vt = selUnit ? selUnit.type : selected;
+    const vt = selUnit ? selUnit.type : selGroup ? list[0].type : selected;
     if (enemy){ attackOrder(list, enemy); marker(enemy.x, enemy.z, 0xff5040); Voice.ack(vt); }
-    else if (selUnit){ groupOrder(list, p.x, p.z, moveMode, 'keep'); marker(p.x, p.z, 0xffd84a); Voice.ack(vt); }
+    else if (selUnit){ groupOrder(list, p.x, p.z, mode, 'keep'); marker(p.x, p.z, 0xffd84a); Voice.ack(vt); }
+    else if (selGroup){ const c = centroid(list); ORDER_TYPES.forEach(t => { const l = list.filter(u => u.type === t); if (l.length){ const lc = centroid(l); groupOrder(l, p.x + (lc.x-c.x), p.z + (lc.z-c.z), mode, 'keep'); } }); marker(p.x, p.z, 0xffd84a); Voice.ack(list[0].type); }
     else {
-      if (selected === 'all') ORDER_TYPES.forEach(t => { const l = list.filter(u => u.type === t); if (l.length){ const c = centroid(list), lc = centroid(l); groupOrder(l, p.x + (lc.x-c.x)*0.8, p.z + (lc.z-c.z)*0.8, moveMode, formOf[t]); } });
-      else groupOrder(list, p.x, p.z, moveMode, formOf[selected]);
+      if (selected === 'all') ORDER_TYPES.forEach(t => { const l = list.filter(u => u.type === t); if (l.length){ const c = centroid(list), lc = centroid(l); groupOrder(l, p.x + (lc.x-c.x)*0.8, p.z + (lc.z-c.z)*0.8, mode, formOf[t]); } });
+      else groupOrder(list, p.x, p.z, mode, formOf[selected]);
       marker(p.x, p.z, 0xffd84a); Voice.ack(vt);
     }
   }
@@ -1711,13 +1775,13 @@ function newTerrain(){ terrain = makeTerrainData(); buildTerrain(); showZones(ph
 function clearBattle(){ units.forEach(removeUnitMesh); units = []; projectiles.forEach(p => scene.remove(p.mesh)); projectiles = []; }
 function startDeploy(){
   overlay.classList.add('hidden'); clearBattle(); newTerrain(); camTarget.set(DEPLOY[PLAYER][0] - 4, 0, 0); zoom = 1; updateCamera();
-  phase = 'deploy'; placingType = deployTypes()[0]; selected = null; selUnit = null; battleTime = 0; paused = false; speedMul = 1;
+  phase = 'deploy'; placingType = deployTypes()[0]; selected = null; selUnit = null; selGroup = null; placeCount = 0; battleTime = 0; paused = false; speedMul = 1;
   showZones(true); bPause.classList.add('hidden'); bSpeed.classList.add('hidden'); bPause.textContent = '일시정지'; bSpeed.textContent = '속도 1x'; bPause.classList.remove('on');
   setHint(`${TYPES[placingType].name} ${myRoster()[placingType]}명: 파란 구역을 눌러 배치 (또는 자동 배치)`); buildDeployBar(); Snd.music(0.4); updateSeriesPill();
 }
 function startBattle(){
   aiShop(); aiDeploy(); showZones(false);
-  phase = 'battle'; aiTimer = 0; battleTime = 0; selected = null; selUnit = null; showRings(); routT = { [PLAYER]:0, [AI]:0 };
+  phase = 'battle'; aiTimer = 0; battleTime = 0; selected = null; selUnit = null; selGroup = null; boxMode = false; showRings(); routT = { [PLAYER]:0, [AI]:0 };
   bPause.classList.remove('hidden'); bSpeed.classList.remove('hidden');
   const A = series.roster[AI];
   setHint('AI 병력: ' + ORDER_TYPES.filter(t => A[t]).map(t => `${TYPES[t].icon}${A[t]}`).join(' ') + `  (총 ${rosterCount(A)}명)`);
