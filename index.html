@@ -76,6 +76,13 @@
 
 // 3D 모델 (힉스필드 Meshy 생성). 불러오지 못하면 기본 모델로 대신함.
 const MODEL_URLS = {
+  skel: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261208_031124_36a84a4c-2252-4a67-8572-8a777ba14b0f.glb',
+  priest: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261208_031126_60e08595-22fa-4634-9dd9-3bb02bd9470c.glb',
+  golem: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261208_031127_46972dd2-f8f9-4b13-b8a4-3c0fe3278d37.glb',
+  assassin: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261208_031129_c9d714a7-a7d0-4901-b643-d07996a2d411.glb',
+  dragon: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261208_031130_8d1da29a-0972-4fc2-a6e7-03878486d99b.glb',
+  griffon: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261208_031132_87a8fbf8-db37-4e61-b5bc-c635aa84c78e.glb',
+  mammoth: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261208_031133_bc16ddec-0cec-43d0-9f36-50d88c4258c3.glb',
   elite: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261207_125143_464c8890-4023-48bf-bf26-00425eaea013.glb',
   were: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261207_123414_b41fd5a6-79e6-4d0b-b11b-01ef3e9c2e77.glb',
   vamp: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261207_123416_a6c5125c-2fc3-44cb-bf0f-015310c1214d.glb',
@@ -93,7 +100,7 @@ const MODEL_URLS = {
   cav: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261207_115154_c87c8bcb-e74d-4dad-a5b3-9b3dde8616fe.glb',
   art: 'https://d8j0ntlcm91z4.cloudfront.net/user_3HhkTQqeuFSUFcsvXtlo5tWSnHb/hf_20261207_115157_152e1ecf-59ab-49ce-8f52-96a0808eff7e.glb'
 };
-const MODEL_FIX = { elite:{h:1.95,yaw:0}, were:{h:2.4,yaw:0}, vamp:{h:1.95,yaw:0}, gob:{h:1.3,yaw:0}, orc:{h:2.2,yaw:0}, dwarf:{h:1.45,yaw:0}, elf:{h:1.9,yaw:0}, troll:{h:4.2,yaw:0}, wolf:{h:2.0,yaw:0,len:2}, inf:{h:1.85,yaw:0}, spear:{h:1.85,yaw:0}, archer:{h:1.8,yaw:0}, mage:{h:1.85,yaw:0}, cav:{h:2.7,yaw:0,len:2.6}, art:{h:2.3,yaw:0,len:2.6} };
+const MODEL_FIX = { skel:{h:1.8,yaw:0}, priest:{h:1.85,yaw:0}, assassin:{h:1.8,yaw:0}, golem:{h:3.2,yaw:0}, griffon:{h:3.0,yaw:0,len:2}, mammoth:{h:4.4,yaw:0,len:2}, dragon:{h:4.0,yaw:0,len:2}, elite:{h:1.95,yaw:0}, were:{h:2.4,yaw:0}, vamp:{h:1.95,yaw:0}, gob:{h:1.3,yaw:0}, orc:{h:2.2,yaw:0}, dwarf:{h:1.45,yaw:0}, elf:{h:1.9,yaw:0}, troll:{h:4.2,yaw:0}, wolf:{h:2.0,yaw:0,len:2}, inf:{h:1.85,yaw:0}, spear:{h:1.85,yaw:0}, archer:{h:1.8,yaw:0}, mage:{h:1.85,yaw:0}, cav:{h:2.7,yaw:0,len:2.6}, art:{h:2.3,yaw:0,len:2.6} };
 
 // ───────── 기본 설정 ─────────
 const HALF = 56, MAX_UNITS = 100, WIN_TARGET = 3, MAX_ROUNDS = 5;
@@ -110,7 +117,7 @@ const laneOf = z => z < -19 ? 0 : z > 19 ? 2 : 1;
 const TYPES = {
   gob:   { name:'고블린',   icon:'👺', race:'고블린', role:'melee', price:6,   hp:45,  dmg:7,  range:1.0, cd:0.8, speed:3.1, r:0.35, armor:1.0,  aggro:6,  bonus:{archer:1.2, elf:1.2}, spacing:1.0, morale:55,
            desc:'싸고 빠른 떼거리. 혼자선 약하지만 수로 밀어붙임. 겁이 많아 금방 도망감' },
-  spear: { name:'창병',     icon:'🔱', race:'인간', role:'pike',  price:10,  hp:100, dmg:10, range:1.6, cd:1.0, speed:2.1, r:0.45, armor:0.85, aggro:6,  bonus:{cav:3.0, wolf:2.6, troll:1.6, were:1.8}, spacing:1.25, morale:100,
+  spear: { name:'창병',     icon:'🔱', race:'인간', role:'pike',  price:10,  hp:100, dmg:10, range:1.6, cd:1.0, speed:2.1, r:0.45, armor:0.85, aggro:6,  bonus:{cav:3.0, wolf:2.6, troll:1.6, were:1.8, mammoth:2.0}, spacing:1.25, morale:100,
            desc:'기병·늑대기수·트롤을 막는 긴 창. 전사·오크에게 약함' },
   inf:   { name:'전사',     icon:'🗡️', race:'인간', role:'melee', price:12,  hp:120, dmg:13, range:1.1, cd:1.0, speed:2.3, r:0.45, armor:0.55, aggro:6,  bonus:{spear:1.6, gob:1.3}, spacing:1.25, morale:100,
            desc:'사슬갑옷과 방패. 화살에 잘 버티는 기본 보병' },
@@ -128,7 +135,7 @@ const TYPES = {
            desc:'중장 기병. 돌격 첫타가 강함. 창병에 약함' },
   mage:  { name:'마법사',   icon:'🔥', race:'인간', role:'mage', price:40,  hp:55,  dmg:20, range:13,  cd:3.6, speed:2.0, r:0.4,  armor:1.0,  aggro:13, bonus:{inf:1.1, spear:1.2, troll:2.0, dwarf:1.3, were:1.6, vamp:1.9}, ranged:'fire', splash:2.2, melee:3, spacing:1.6, morale:90,
            desc:'화염구 범위 공격, 갑옷 무시. 트롤에게 2배. 몸이 약함' },
-  art:   { name:'투석기',   icon:'🪨', race:'인간', role:'art', price:55,   hp:90,  dmg:30, range:28,  cd:5.0, speed:1.0, r:0.9,  armor:1.2,  aggro:28, minRange:5, splash:2.6, bonus:{inf:1.1, spear:1.1, archer:1.1, gob:1.2}, ranged:'stone', melee:2, spacing:4.0, morale:80,
+  art:   { name:'투석기',   icon:'🪨', race:'인간', role:'art', price:55,   hp:90,  dmg:30, range:28,  cd:5.0, speed:1.0, r:0.9,  armor:1.2,  aggro:28, minRange:5, splash:2.6, bonus:{golem:2.0, inf:1.1, spear:1.1, archer:1.1, gob:1.2}, ranged:'stone', melee:2, spacing:4.0, morale:80,
            desc:'가장 멀리 쏘는 공성병기. 뭉친 적에게 강함. 아주 느림' },
   were:  { name:'늑대인간', icon:'🌕', race:'괴물', role:'fast', price:45, hp:230, dmg:24, range:1.3, cd:0.9, speed:4.0, r:0.6, armor:0.9, aggro:9, bonus:{archer:1.5, elf:1.4, mage:1.6, gob:1.3, art:1.5}, regen:3, spacing:1.7, morale:160,
            desc:'보름달의 괴물. 기사보다 빠르고 상처가 저절로 나음. 뒤로 돌아 궁수·마법사 사냥. 창병·불에 약함' },
@@ -136,6 +143,20 @@ const TYPES = {
            desc:'흡혈귀 군주. 첫 공격 뒤 15초간 박쥐 날개로 날아다님. 때릴 때마다 피를 빨아 회복, 근처 적은 겁에 질림. 마법사 불·화살에 약함' },
   elite: { name:'근위 기사', icon:'⚜️', race:'인간', role:'melee', price:55, hp:280, dmg:24, range:1.3, cd:1.0, speed:2.4, r:0.5, armor:0.4, aggro:8, bonus:{troll:1.4, vamp:1.4, were:1.4, orc:1.2}, spacing:1.45, morale:220,
            desc:'왕의 근위대. 금장 판금과 장검. 괴물 사냥꾼이며 근접 공격을 받아넘김. 주변 아군의 사기를 지켜줌' },
+  skel:   { name:'해골 병사', icon:'💀', race:'언데드', role:'melee', price:8, hp:55, dmg:7, range:1.2, cd:1.0, speed:2.0, r:0.4, armor:1.0, aggro:7, bonus:{}, revive:0.3, spacing:1.05, morale:999,
+            desc:'싸구려 언데드 떼. 쓰러져도 30% 확률로 다시 일어남. 겁을 모름. 사제의 빛에 3배 피해' },
+  priest: { name:'사제', icon:'⚕️', race:'인간', role:'mage', price:35, hp:70, dmg:9, range:8, cd:1.6, speed:2.1, r:0.4, armor:1.0, aggro:10, bonus:{skel:3, vamp:2.5, were:1.5}, ranged:'holy', melee:3, heal:{ r:6, amt:5 }, spacing:1.3, morale:100,
+            desc:'성스러운 빛으로 주변 아군을 계속 치료. 빛 화살은 언데드·드라큘라에게 아주 강함. 직접 싸움은 약함' },
+  assassin:{ name:'암살자', icon:'🗡️', race:'인간', role:'fast', price:30, hp:90, dmg:14, range:1.2, cd:0.8, speed:3.6, r:0.4, armor:1.0, aggro:9, bonus:{archer:1.4, elf:1.4, mage:1.8, priest:1.8, art:1.6}, stealth:true, backstab:3, spacing:1.2, morale:90,
+            desc:'은신: 적이 3m 안에 오기 전엔 보이지도, 노려지지도 않음. 첫 공격은 뒤치기 3배. 들키면 약함' },
+  golem:  { name:'돌 골렘', icon:'🪨', race:'마법생물', role:'melee', price:90, hp:520, dmg:26, range:1.6, cd:1.5, speed:1.6, r:0.9, armor:0.5, aggro:7, bonus:{cav:1.5, wolf:1.5, griffon:1.3}, antiCharge:true, stoneSkin:0.2, spacing:2.4, morale:999,
+            desc:'걸어 다니는 돌벽. 화살은 거의 안 들고 돌격 첫타도 막아냄. 아주 느림. 투석기 돌에 2배로 부서짐' },
+  griffon:{ name:'그리폰 기수', icon:'🦅', race:'짐승', role:'fast', price:70, hp:170, dmg:20, range:1.4, cd:1.0, speed:4.4, r:0.9, armor:0.8, aggro:11, bonus:{archer:1.6, elf:1.5, mage:1.6, priest:1.6, art:2.0}, charge:1.5, flyer:3.0, spacing:2.2, morale:150,
+            desc:'하늘을 나는 기병. 강·능선을 무시하고 근접 공격을 안 받음. 뒤쪽 궁수·마법사·투석기를 기습. 화살에 약함' },
+  mammoth:{ name:'매머드', icon:'🐘', race:'짐승', role:'melee', price:150, hp:750, dmg:32, range:1.9, cd:1.5, speed:2.1, r:1.5, armor:0.75, aggro:8, bonus:{inf:1.3, gob:1.5, skel:1.5, orc:1.2}, cleave:2.0, charge:1.6, howdah:{ range:9, dmg:9, cd:1.4 }, spacing:3.6, morale:170,
+            desc:'등에 궁수 탑을 얹은 거대한 전투 짐승. 돌진으로 떼를 흩어버리고 등 위에서 화살을 쏨. 창병에 약함' },
+  dragon: { name:'드래곤', icon:'🐉', race:'용', role:'mage', price:220, hp:900, dmg:34, range:9, cd:2.6, speed:3.0, r:1.6, armor:0.6, aggro:14, bonus:{troll:1.3, golem:1.2, mammoth:1.2}, ranged:'fire', splash:3.0, melee:30, flyer:5.0, limit:1, spacing:4, morale:999,
+            desc:'하늘의 지배자. 계속 날아다니며 불을 뿜어 넓게 태움. 근접 공격을 안 받음. 한 판에 1마리만. 궁수·엘프·마법사가 답' },
   troll: { name:'트롤',     icon:'🧌', race:'트롤', role:'melee', price:110, hp:700, dmg:40, range:1.7, cd:2.2, speed:2.0, r:1.1,  armor:0.8,  aggro:7,  bonus:{dwarf:1.2}, cleave:1.8, regen:4, spacing:2.8, morale:150,
            desc:'몽둥이 한 번에 여럿을 쓸어버리는 거인. 상처가 저절로 아묾. 불(마법사)에 약함' }
 };
@@ -155,6 +176,13 @@ const EXTRA = {
   were:  { crit:.15, dodge:.10, hunter:1.6, frenzy:.35, traits:[['재생','상처가 저절로 나음'],['광란','체력 35% 이하면 공격·속도 상승'],['사냥꾼','도망치는 적에게 1.6배']] },
   vamp:  { crit:.15, flight:15, traits:[['박쥐 비행','첫 공격 후 15초 동안 날아다님: 근접 공격을 안 받고, 지형 무시, 2배 빠름'],['흡혈','준 피해의 60% 회복'],['공포','주변 적 사기 감소'],['불사의 군주','절대 도망 안 침']] },
   elite: { crit:.25, critMul:2.0, parry:.25, banner:6, traits:[['결투가','트롤·늑대인간·드라큘라에게 1.4배'],['받아넘기기','근접 공격 25% 막음'],['치명 일격','치명타 25%'],['깃발','주변 아군 사기 유지']] },
+  skel:   { crit:.05, traits:[['되살아남','쓰러져도 30% 확률로 다시 일어남'],['두려움 없음','절대 도망 안 침'],['빛에 약함','사제에게 3배 피해']] },
+  priest: { crit:.05, traits:[['치유의 빛','주변 6m 아군 체력 초당 5 회복'],['신성한 화살','언데드 3배, 드라큘라 2.5배']] },
+  assassin:{ crit:.30, dodge:.20, traits:[['은신','3m 안에 오기 전엔 안 보이고 노려지지 않음'],['뒤치기','첫 공격 3배'],['몸놀림','근접 20% 회피, 치명타 30%']] },
+  golem:  { crit:.05, traits:[['돌 몸','화살 피해 80% 감소'],['버팀','돌격 첫타 무효'],['무념','절대 도망 안 침'],['부서짐','투석기에 2배']] },
+  griffon:{ crit:.12, traits:[['비행','근접 공격을 안 받고 지형 무시'],['급강하','돌격 첫타 1.5배'],['후방 기습','궁수·마법사·투석기에게 강함']] },
+  mammoth:{ crit:.08, traits:[['짓밟기','한 번에 여럿 공격'],['등 위 궁수','9m 안 적에게 화살'],['돌진','달려와 첫타 1.6배'],['창에 약함','창병에게 2배']] },
+  dragon: { crit:.10, traits:[['비행','근접 공격을 안 받음'],['화염 숨결','넓은 범위를 태움'],['용의 위엄','절대 도망 안 침'],['한 마리만','한 판에 1마리']] },
   troll: { crit:.05, stoneSkin:.5, traits:[['쓸어치기','한 번에 여럿 공격'],['재생','초당 4 회복'],['돌가죽','화살 피해 반감'],['불에 약함','마법사에게 2배']] }
 };
 Object.keys(EXTRA).forEach(k => Object.assign(TYPES[k], EXTRA[k]));
@@ -172,8 +200,8 @@ function grade(kind, T){
   if (kind === 'crit') return (T.crit||0) >= .2 ? '상' : (T.crit||0) >= .1 ? '중' : '하';
   if (kind === 'flee') return T.morale >= 900 ? '없음' : T.morale >= 140 ? '하' : T.morale >= 90 ? '중' : '상';
 }
-const ORDER_TYPES = ['gob','spear','inf','archer','wolf','orc','dwarf','elf','cav','mage','elite','were','vamp','art','troll'];
-const COLS = { gob:10, spear:6, inf:8, archer:6, wolf:5, orc:6, dwarf:6, elf:6, cav:4, mage:4, art:4, troll:2, were:4, vamp:2, elite:5 };
+const ORDER_TYPES = ['gob','skel','spear','inf','archer','wolf','assassin','orc','dwarf','elf','cav','mage','priest','elite','griffon','were','golem','vamp','art','troll','mammoth','dragon'];
+const COLS = { gob:10, spear:6, inf:8, archer:6, wolf:5, orc:6, dwarf:6, elf:6, cav:4, mage:4, art:4, troll:2, were:4, vamp:2, elite:5, skel:6, priest:3, assassin:3, golem:2, griffon:2, mammoth:1, dragon:1 };
 const FORMS = [ ['keep','기본'], ['wall','🛡️ 방패벽'], ['wedge','🔺 쐐기'], ['wide','↔ 넓게'], ['tight','▣ 좁게'] ];
 const SHIELD_TYPES = ['inf','spear','dwarf','orc','elite'], WEDGE_TYPES = ['cav','wolf','inf','orc','were'];
 
@@ -313,6 +341,7 @@ const Snd = (() => {
       else if (kind === 'elf'){ [440, 554, 660, 880].forEach((f,i) => voiceOsc(f, f, f*0.995, 1.6, i*0.12, 0.06, 'sine', f*1.5)); }
       else if (kind === 'magic'){ [523, 659, 784, 1046, 1318].forEach((f,i) => voiceOsc(f, f*1.01, f, 0.6, i*0.09, 0.07, 'sine', f)); this.fire(); }
       else if (kind === 'creak'){ noise(0.5, 'bandpass', 300, 6, 0.25, t0); this.thud(); }
+      else if (kind === 'none'){ }
       else if (kind === 'evil'){ [65, 98, 103.8].forEach((f,i) => voiceOsc(f, f*0.98, f*0.9, 2.2, i*0.05, 0.12, 'sawtooth', 400)); for (let i=0;i<4;i++) voiceOsc(rnd(2400,3200), 3600, 2600, 0.12, 0.3 + i*0.15, 0.05, 'sine', 3000); }
     }
   };
@@ -334,6 +363,13 @@ const VOICE = {
   elf:   { cry:'elf', p:1.3, r:0.85, lines:['숲이 우리를 지킨다.','바람을 읽고... 쏴라.','별빛이 우리를 인도하리라.'], ack:['조용히 움직여라.','바람을 따라.'] },
   troll: { cry:'roar', p:0.1, r:0.6, lines:['트롤... 배고파...','다... 으깬다...','작은 것들... 짓밟는다...'], ack:['쿵... 간다...','으깬다...'] },
   were:  { cry:'howl', p:0.2, r:0.8, lines:['보름달이 떴다... 사냥이다!','네 심장 소리가 들린다...','크르르... 피 냄새...'], ack:['크르릉!','사냥이다!'] },
+  skel:  { cry:'gob', p:0.6, r:1.3, lines:['딸그락... 딸그락...','죽음은... 끝이 아니다...'], ack:['딸그락!','...간다...'] },
+  priest:{ cry:'elf', p:1.0, r:0.9, lines:['빛이 우리를 지키리라!','상처 입은 자들이여, 내게 오라.'], ack:['축복을!','빛과 함께.'] },
+  assassin:{ cry:'none', p:0.9, r:1.15, lines:['그림자 속에서...','표적은 이미 죽었다.'], ack:['...','조용히.'] },
+  golem: { cry:'roar', p:0.1, r:0.55, lines:['명령... 수행...','돌은... 부서지지 않는다...'], ack:['쿵...','이동...'] },
+  griffon:{ cry:'howl', p:1.2, r:1.1, lines:['하늘에서 내리꽂는다!','날개를 펴라!'], ack:['날아라!','급강하!'] },
+  mammoth:{ cry:'roar', p:0.6, r:0.9, lines:['짓밟아라! 길을 열어라!','탑 위 궁수, 쏴라!'], ack:['전진!','돌진!'] },
+  dragon:{ cry:'roar', p:0.05, r:0.6, lines:['불타라... 모두 재가 되어라.','하찮은 것들이 감히 용에게!'], ack:['크오오...','불의 시간이다.'] },
   vamp:  { cry:'evil', p:0.45, r:0.75, lines:['밤은 나의 것이다.','너희의 피를 내게 바쳐라!','영원한 어둠에 오신 것을 환영하지.'], ack:['어둠과 함께.','피의 향연이다.'] }
 };
 const Voice = (() => {
@@ -664,6 +700,19 @@ function proceduralModel(type, team){
     const tab = box(.42,.6,.05, MAT.team[team]); tab.position.set(0,.65,.3); g.add(tab);
     const cape = box(.5,.95,.05, MAT.team[team]); cape.position.set(0,.7,-.3); g.add(cape);
     const sw = box(.07,.07,1.05, MAT.steel); sw.position.set(.36,.8,.45); g.add(sw); const gd = box(.25,.05,.05, MAT.gold); gd.position.set(.36,.8,.0); g.add(gd);
+  } else if (type === 'skel'){ g = soldier(team, true, MAT.bone); const sw = box(.06,.06,.7, MAT.steel); sw.position.set(.3,.75,.35); g.add(sw);
+  } else if (type === 'priest'){ g = soldier(team, false, MAT.robeW || MAT.bone); const st = cyl(.03,.03,1.7, MAT.wood); st.position.set(.32,.85,.15); g.add(st); const orb = sph(.1, MAT.glow); orb.position.set(.32,1.75,.15); g.add(orb);
+  } else if (type === 'assassin'){ g = soldier(team, false, MAT.black); const hood = sph(.21, MAT.black); hood.position.y = 1.32; g.add(hood);
+  } else if (type === 'golem'){ g = new THREE.Group(); const st = MAT.stone;
+    const b = box(1.1,1.1,.8, st); b.position.y = 1.7; g.add(b); const hd = box(.45,.4,.4, st); hd.position.y = 2.45; g.add(hd);
+    [-1,1].forEach(sd => { const a = box(.38,1.3,.38, st); a.position.set(sd*.8,1.4,0); g.add(a); const l = box(.42,1.1,.42, st); l.position.set(sd*.3,.55,0); g.add(l); });
+    const band = box(1.12,.15,.82, MAT.team[team]); band.position.y = 1.4; g.add(band);
+  } else if (type === 'griffon' || type === 'dragon' || type === 'mammoth'){ g = new THREE.Group();
+    const col = type === 'dragon' ? MAT.blood : type === 'griffon' ? MAT.wood : MAT.wereFur, S = type === 'dragon' ? 1.6 : type === 'mammoth' ? 1.8 : 1;
+    const body = box(.9*S,.8*S,1.8*S, col); body.position.y = 1.1*S; g.add(body); const hd = box(.5*S,.5*S,.6*S, col); hd.position.set(0,1.5*S,1.1*S); g.add(hd);
+    if (type !== 'mammoth') [-1,1].forEach(sd => { const w = box(1.6*S,.05,.8*S, col); w.position.set(sd*1.1*S,1.5*S,0); w.rotation.z = sd*.3; g.add(w); });
+    else { const tower = box(.9*S,.7*S,.9*S, MAT.wood); tower.position.y = 1.9*S; g.add(tower); }
+    const flag = box(.5,.3,.03, MAT.team[team]); flag.position.set(0, 2.2*S, 0); g.add(flag);
   } else if (type === 'were'){ g = new THREE.Group(); const fur = MAT.wereFur;
     const body = cyl(.36,.3,.95, fur); body.position.set(0,1.05,.08); body.rotation.x = .35; g.add(body);
     const chest = sph(.36, fur); chest.scale.set(1,.9,.8); chest.position.set(0,1.35,.25); g.add(chest);
@@ -752,6 +801,12 @@ function attachWeapons(type, root){
     const sw = new THREE.Group(); const blade = M(new THREE.BoxGeometry(.06,.014,1.0), WMAT.steel); blade.position.z = .6;
     const guard = M(new THREE.BoxGeometry(.26,.035,.035), WMAT.gold || WMAT.steel); guard.position.z = .09; sw.add(blade, guard);
     attach('RightHand', sw, [0,.07,0], [0,0,0]);
+  } else if (type === 'skel'){
+    const sw = new THREE.Group(); const blade = M(new THREE.BoxGeometry(.05,.012,.7), WMAT.steel); blade.position.z = .42; sw.add(blade); attach('RightHand', sw, [0,.07,0], [0,0,0]);
+  } else if (type === 'priest'){
+    const st = new THREE.Group(); const pole = M(new THREE.CylinderGeometry(.025,.03,1.7,6), WMAT.wood); pole.rotation.x = Math.PI/2; pole.position.z = .3; const orb = M(new THREE.SphereGeometry(.09,10,8), new THREE.MeshBasicMaterial({ color:0xfff0a0 })); orb.position.z = 1.15; st.add(pole, orb); attach('RightHand', st, [0,.07,0], [0,0,0]);
+  } else if (type === 'assassin'){
+    ['RightHand','LeftHand'].forEach(bn => { const dg = new THREE.Group(); const b = M(new THREE.BoxGeometry(.035,.01,.32), WMAT.steel); b.position.z = .2; dg.add(b); attach(bn, dg, [0,.06,0], [0,0,0]); });
   } else if (type === 'gob'){
     const dg = new THREE.Group(); const b = M(new THREE.BoxGeometry(.04,.01,.38), WMAT.steel); b.position.z = .25; dg.add(b);
     attach('RightHand', dg, [0,.06,0], [0,0,0]);
@@ -856,6 +911,7 @@ function makeUnit(type, team, x, z){
     stance:'normal', hitT:9, deadT:0, anim:Math.random()*6, vx:0, vz:0, dmgMul:1, spdMul:1, critAdd:0, mor0:T.morale, shots:0 };
   if (Math.random() < 0.3){ const P = PERKS[Math.floor(Math.random()*PERKS.length)]; u.perk = P;
     if (P.dmg) u.dmgMul = P.dmg; if (P.spd) u.spdMul = P.spd; if (P.crit) u.critAdd = P.crit; if (P.hp) u.hp = Math.round(T.hp*P.hp); if (P.mor){ u.mor0 = Math.max(20, T.morale + P.mor); u.morale = u.mor0; } }
+  if (T.flyer) u.flyT = Infinity;
   attachMesh(u); units.push(u); return u;
 }
 function formationSlots(n, cx, cz, type, team){
@@ -952,12 +1008,14 @@ function damage(att, def, base, kind){   // kind: melee | arrow | fire | stone
     if (def.T.parry && !def.routing && Math.random() < def.T.parry){ floatText(def, '막음!', '#ffe08a'); Snd.clash(); return; }
   }
   let d = base * (att.T.bonus[def.type] || 1) * (att.dmgMul || 1);
+  if (att.T.backstab && !att.stabbed && kind === 'melee'){ att.stabbed = true; d *= att.T.backstab; floatText(def, '암살! ' + Math.round(d), '#ff5a8a', 1.2); }
+  if (att.T.stealth) att.revealT = 3;
   if (att.T.swarm){ let n = 0; for (const o of units){ if (o !== att && o.alive && o.team === att.team && o.type === att.type && Math.abs(o.x-att.x) < 3 && Math.abs(o.z-att.z) < 3) n++; } d *= 1 + Math.min(0.4, n*0.05); }
   if (att.T.hunter && def.routing) d *= att.T.hunter;
   if (att.T.frenzy && att.hp < att.T.hp*att.T.frenzy) d *= 1.5;
   if (att.T.volley && kind === 'arrow' && att.shots === 0) d *= att.T.volley;
   if (kind === 'arrow') att.shots = (att.shots||0) + 1;
-  if (def.T.stoneSkin && kind === 'arrow') d *= def.T.stoneSkin;
+  if (def.T.stoneSkin && (kind === 'arrow' || kind === 'holy')) d *= def.T.stoneSkin;
   let crit = false;
   if (Math.random() < (att.T.crit||0) + (att.critAdd||0)){ d *= att.T.critMul || 1.8; crit = true; }
   const ranged = kind !== 'melee';
@@ -982,13 +1040,14 @@ function damage(att, def, base, kind){   // kind: melee | arrow | fire | stone
 }
 function killUnit(def, att){
   if (!def.alive) return;
+  if (def.T.revive && !def.revived && Math.random() < def.T.revive){ def.revived = true; def.hp = def.T.hp*0.5; def.stunT = 1.5; floatText(def, '다시 일어남!', '#c8f0ff'); return; }
   def.alive = false; def.deadT = 0; def.ring.visible = false; def.hpG.visible = false;
   units.forEach(o => { if (o.alive && o.team === def.team){ const r = dist(o, def); if (r < 3) moraleHit(o, 6); else if (r < 7) moraleHit(o, 2.5); } });
   if (att && att.alive && att.T.bloodlust){ att.hp = Math.min(att.T.hp, att.hp + att.T.bloodlust); floatText(att, '+' + att.T.bloodlust, '#7dff8a'); }
   if (def.T.price >= 50) floatText(def, TYPES[def.type].name + ' 쓰러짐!', def.team === PLAYER ? '#ff8a8a' : '#8ab4ff', 1.6);
 }
 function moraleHit(u, v){ if (!u.alive) return; u.morale -= u.stance === 'wall' ? v*0.7 : v; }
-const canHit = (a, e) => !(e.flyT > 0) || !!a.T.ranged || a.flyT > 0;
+const canHit = (a, e) => (!(e.flyT > 0) || !!a.T.ranged || a.flyT > 0 || !!a.T.howdah) && !(e.T.stealth && !(e.revealT > 0) && a.team !== e.team && Math.hypot(a.x-e.x, a.z-e.z) > 3);
 function nearestEnemy(u, radius, filter){
   let best = null, bd = radius;
   for (const e of units){ if (!e.alive || e.team === u.team || (filter && !filter(e)) || (u.T && !canHit(u, e))) continue; const d = dist(u,e) - e.T.r; if (d < bd){ bd = d; best = e; } }
@@ -996,6 +1055,7 @@ function nearestEnemy(u, radius, filter){
 }
 function effRange(u, t){ const dh = heightAt(u.x,u.z) - heightAt(t.x,t.z); return u.T.ranged ? u.T.range * (1 + clamp(dh, 0, 3)*0.07) : u.T.range; }
 function speedOf(u){
+  if (u.T.flyer) return u.T.speed * u.spdMul;
   if (u.flyT > 0) return u.T.speed * u.spdMul * 2;
   let s = u.T.speed * u.spdMul * (u.T.frenzy && u.hp < u.T.hp*u.T.frenzy ? 1.3 : 1);
   if (inRiver(u.x,u.z) && !onBridge(u.x,u.z)) s *= 0.4;
@@ -1009,17 +1069,20 @@ function speedOf(u){
 // 발사체
 const arrowGeo = new THREE.CylinderGeometry(.03,.03,.9,4), stoneGeo = new THREE.DodecahedronGeometry(.35), fireGeo = new THREE.SphereGeometry(.28, 10, 8), fireGlowGeo = new THREE.SphereGeometry(.55, 10, 8);
 const fireMat = new THREE.MeshBasicMaterial({ color:0xffc45a }), fireGlowMat = new THREE.MeshBasicMaterial({ color:0xff6a1a, transparent:true, opacity:.45, depthWrite:false });
-function fire(u, t){
-  const kind = u.T.ranged, tx = t.x + (t.vx||0)*(kind==='arrow' ? 0.25 : 0.4), tz = t.z + (t.vz||0)*(kind==='arrow' ? 0.25 : 0.4);
+const holyMat = new THREE.MeshBasicMaterial({ color:0xfff2a8 }), holyGlowMat = new THREE.MeshBasicMaterial({ color:0xffe36a, transparent:true, opacity:.5, depthWrite:false });
+function fire(u, t, kindOverride, dmgOverride){
+  const kind = kindOverride || u.T.ranged, tx = t.x + (t.vx||0)*(kind==='arrow' ? 0.25 : 0.4), tz = t.z + (t.vz||0)*(kind==='arrow' ? 0.25 : 0.4);
   const d = Math.hypot(tx-u.x, tz-u.z);
   let mesh;
   if (kind === 'arrow'){ mesh = new THREE.Mesh(arrowGeo, MAT.wood); Snd.arrow(); }
   else if (kind === 'stone'){ mesh = new THREE.Mesh(stoneGeo, MAT.stone); Snd.thud(); if (u.arm){ u.arm.rotation.x = 0.9; u.armT = 0.6; } }
-  else { mesh = new THREE.Mesh(fireGeo, fireMat); mesh.add(new THREE.Mesh(fireGlowGeo, fireGlowMat)); Snd.fire(); }
+  else if (kind === 'holy'){ mesh = new THREE.Mesh(fireGeo, holyMat); mesh.scale.setScalar(0.6); mesh.add(new THREE.Mesh(fireGlowGeo, holyGlowMat)); Snd.arrow(); }
+  else { mesh = new THREE.Mesh(fireGeo, fireMat); mesh.add(new THREE.Mesh(fireGlowGeo, fireGlowMat)); if (u.T.flyer) mesh.scale.setScalar(1.6); Snd.fire(); }
   mesh.castShadow = kind !== 'fire'; scene.add(mesh);
-  const time = kind === 'arrow' ? d/28 : kind === 'stone' ? 1.2 + d/30 : 0.5 + d/16;
-  projectiles.push({ kind, team:u.team, from:u, sx:u.x, sz:u.z, sy: unitY(u) + (kind==='arrow' ? 1.3 : kind==='fire' ? 1.9 : 2.2), tx, tz, ty: heightAt(tx,tz)+0.3,
-    t:0, time:Math.max(.25,time), target:t, mesh, h: kind==='arrow' ? 2 + d*0.12 : kind === 'fire' ? 1.2 + d*0.08 : 6 + d*0.25 });
+  const fy = u.T.flyer ? u.T.flyer : 0;
+  const time = kind === 'holy' ? 0.3 + d/24 : kind === 'arrow' ? d/28 : kind === 'stone' ? 1.2 + d/30 : 0.5 + d/16;
+  projectiles.push({ kind, dmg: dmgOverride, team:u.team, from:u, sx:u.x, sz:u.z, sy: unitY(u) + fy + (u.T.howdah && kind === 'arrow' ? 3.8 : kind==='arrow' ? 1.3 : kind==='fire' || kind==='holy' ? 1.9 : 2.2), tx, tz, ty: heightAt(tx,tz)+0.3,
+    t:0, time:Math.max(.25,time), target:t, mesh, h: kind==='arrow' ? 2 + d*0.12 : kind==='holy' ? 0.6 + d*0.04 : kind === 'fire' ? (fy ? 0 : 1.2 + d*0.08) : 6 + d*0.25 });
 }
 function updateProjectiles(dt){
   for (const p of projectiles){
@@ -1031,11 +1094,11 @@ function updateProjectiles(dt){
     else p.mesh.rotation.x += dt*6;
     if (k >= 1){
       p.done = true; scene.remove(p.mesh);
-      if (p.kind === 'arrow'){
+      if (p.kind === 'arrow' || p.kind === 'holy'){
         let hit = null;
         if (p.target && p.target.alive && Math.hypot(p.target.x-p.tx, p.target.z-p.tz) < p.target.T.r + 0.6) hit = p.target;
         else for (const e of units){ if (e.alive && e.team !== p.team && Math.hypot(e.x-p.tx, e.z-p.tz) < e.T.r + 0.3){ hit = e; break; } }
-        if (hit) damage(p.from, hit, p.from.T.dmg, 'arrow');
+        if (hit) damage(p.from, hit, p.dmg || p.from.T.dmg, p.kind);
       } else {
         const S = p.from.T.splash;
         for (const e of units){ if (!e.alive || e.team === p.team) continue; const d = Math.hypot(e.x-p.tx, e.z-p.tz);
@@ -1087,6 +1150,10 @@ function updateUnit(u, dt){
     return;
   }
   const T = u.T, o = u.order;
+  if (u.stunT > 0){ u.stunT -= dt; return; }
+  if (u.revealT > 0) u.revealT -= dt;
+  if (T.heal){ u.healT = (u.healT||0) + dt; if (u.healT > 1){ u.healT = 0; let n = 0; for (const a of units){ if (a.alive && a.team === u.team && !a.T.revive && a.hp < a.T.hp && dist(a,u) < T.heal.r){ a.hp = Math.min(a.T.hp, a.hp + T.heal.amt); if (++n > 8) break; } } if (n && Math.random() < .25) floatText(u, '✚ 치유', '#9dffb0'); } }
+  if (T.howdah){ u.hcd = (u.hcd||0) - dt; if (u.hcd <= 0){ const e = nearestEnemy(u, T.howdah.range, e => !e.routing); if (e){ fire(u, e, 'arrow', T.howdah.dmg); u.hcd = T.howdah.cd; } } }
   if (u.flyT > 0){ u.flyT -= dt; if (u.flyT <= 0){ u.flyT = 0; floatText(u, '착지', '#cccccc'); } }
   if (o.kind === 'attack' && o.unit && !canHit(u, o.unit)){ u.order = { kind:'hold', x:u.x, z:u.z }; u.target = null; }
   if (T.regen && u.hitT > 3) u.hp = Math.min(T.hp, u.hp + T.regen*dt);
@@ -1117,7 +1184,7 @@ function updateUnit(u, dt){
       if (u.cd <= 0){
         u.cd = T.cd*(0.9 + Math.random()*0.2);
         if (T.ranged){ if (d < 2.2 && !T.minRange) damage(u, t, T.melee, 'melee'); else fire(u, t); }
-        else { let base = T.dmg; const charging = T.charge && u.run > 4; if (charging) base *= T.charge * (u.stance === 'wedge' ? 1.35 : 1); u.run = charging ? -1 : 0;
+        else { let base = T.dmg; const charging = T.charge && u.run > 4 && !t.T.antiCharge; if (charging) base *= T.charge * (u.stance === 'wedge' ? 1.35 : 1); u.run = charging ? -1 : 0;
           if (T.berserk && u.hp < T.hp*0.5) base *= 1.5;
           damage(u, t, base, 'melee'); u.run = 0;
           if (T.cleave){ units.forEach(e => { if (e !== t && e.alive && e.team !== u.team && dist(e, t) < T.cleave) damage(u, e, base*0.5, 'melee'); }); Snd.thud(); } }
@@ -1147,7 +1214,7 @@ function shopBuy(team, weights){
   const S = series, roster = S.roster[team];
   let guard = 0;
   while (rosterCount(roster) < MAX_UNITS && guard++ < 400){
-    const afford = ORDER_TYPES.filter(t => TYPES[t].price <= S.gold[team] && weights[t] > 0);
+    const afford = ORDER_TYPES.filter(t => TYPES[t].price <= S.gold[team] && weights[t] > 0 && !(TYPES[t].limit && roster[t] >= TYPES[t].limit));
     if (!afford.length) break;
     const tot = rosterCount(roster) || 1;
     // 목표 비율보다 모자란 병종을 우선
@@ -1160,7 +1227,7 @@ function shopBuy(team, weights){
 }
 function aiShop(){
   const P = series.roster[PLAYER], tot = Math.max(1, rosterCount(P)), sh = t => P[t]/tot;
-  const w = { gob:.7, spear:.8, inf:1, archer:.8, wolf:.4, orc:.6, dwarf:.4, elf:.4, cav:.45, mage:.18, art:.1, troll:.06, were:.08, vamp:.04 };
+  const w = { gob:.7, spear:.8, inf:1, archer:.8, wolf:.4, orc:.6, dwarf:.4, elf:.4, cav:.45, mage:.18, art:.1, troll:.06, were:.08, vamp:.04, elite:.08, skel:.35, priest:.12, assassin:.12, golem:.05, griffon:.05, mammoth:.03, dragon:.02 };
   ORDER_TYPES.forEach(t => w[t] *= 0.6 + Math.random()*0.8);
   if (difficulty !== 'easy'){
     const fast = sh('cav') + sh('wolf') + sh('were'), rangedS = sh('archer') + sh('elf'), meleeS = sh('inf') + sh('orc') + sh('gob') + sh('dwarf');
@@ -1169,7 +1236,12 @@ function aiShop(){
     if (meleeS > 0.45){ w.mage += 0.25; w.art += 0.15; w.archer += 0.5; w.elf += 0.4; }
     if (P.troll){ w.mage += 0.2 + P.troll*0.08; w.spear += 0.3; }
     if (P.were){ w.spear += 0.3 + P.were*0.05; w.mage += 0.1; }
-    if (P.vamp){ w.mage += 0.2 + P.vamp*0.1; w.archer += 0.2; }
+    if (P.vamp){ w.mage += 0.2 + P.vamp*0.1; w.archer += 0.2; w.priest += 0.2; }
+    if (P.dragon || P.griffon){ w.archer += 0.4; w.elf += 0.4; w.mage += 0.15; }
+    if (P.skel){ w.priest += 0.2 + sh('skel')*0.8; }
+    if (P.golem){ w.art += 0.2; w.mage += 0.1; }
+    if (P.mammoth){ w.spear += 0.4; }
+    if (P.assassin){ w.inf += 0.1; }
     if (sh('archer') + sh('elf') + sh('mage') > 0.3){ w.were += 0.12; }
     if (sh('mage') + sh('art') > 0.08){ w.wolf += 0.6; w.cav += 0.4; }
     if (sh('gob') > 0.25){ w.troll += 0.1; w.art += 0.1; w.orc += 0.4; }
@@ -1192,7 +1264,7 @@ function lineUp(team, types, x, roster, zCenter, maxW){
 function laneSplit(roster, w){
   const out = [emptyRoster(), emptyRoster(), emptyRoster()], order = [0,1,2].sort((i,j) => w[j] - w[i]);
   ORDER_TYPES.forEach(t => { const n = roster[t] || 0; if (!n) return;
-    if (TYPES[t].price >= 80 && n <= 2){ for (let i=0;i<n;i++) out[order[i % 3]][t]++; return; }
+    if (TYPES[t].price >= 70 && n <= 2){ for (let i=0;i<n;i++) out[order[i % 3]][t]++; return; }
     const base = w.map(x => Math.floor(n*x)); let rem = n - base.reduce((a,b) => a+b, 0);
     const fr = [0,1,2].sort((i,j) => (n*w[j] - base[j]) - (n*w[i] - base[i])); for (let i=0; rem > 0; i++, rem--) base[fr[i % 3]]++;
     base.forEach((c,i) => out[i][t] = c); });
@@ -1205,11 +1277,14 @@ function autoDeploy(team, roster, opts){
 }
 function deployLane(team, roster, zc, opts){
   const dir = team === PLAYER ? 1 : -1, D0 = DEPLOY[PLAYER][0], X = v => dir*(D0 + v), W = LANE_HW*2 - 2, fs = opts.fastSide || 1;
-  lineUp(team, ['dwarf','elite','inf','orc','vamp','troll','gob'], X(1.5), roster, zc, W);
+  lineUp(team, ['golem','mammoth','dwarf','elite','inf','orc','vamp','troll','skel','gob'], X(1.5), roster, zc, W);
   lineUp(team, ['spear'], X(6), roster, zc, W);
-  lineUp(team, ['archer','elf'], X(9.5), roster, zc, W);
+  lineUp(team, ['archer','elf','priest'], X(9.5), roster, zc, W);
   lineUp(team, ['mage'], X(12.5), roster, zc - fs*5, W*0.6);
   lineUp(team, ['art'], X(16), roster, zc, W);
+  if (roster.dragon) placeGroup('dragon', team, X(12), zc, roster.dragon, true);
+  if (roster.griffon) placeGroup('griffon', team, X(8), zc - fs*(LANE_HW-4), roster.griffon, true);
+  if (roster.assassin) placeGroup('assassin', team, X(10), zc + fs*(LANE_HW-7), roster.assassin, true);
   if (roster.cav) placeGroup('cav', team, X(7), zc + fs*(LANE_HW-3), roster.cav, true);
   if (roster.wolf) placeGroup('wolf', team, X(7), zc + (roster.cav ? -fs : fs)*(LANE_HW-3), roster.wolf, true);
   if (roster.were) placeGroup('were', team, X(11), zc + (roster.cav && !roster.wolf ? -fs : fs)*(LANE_HW-6), roster.were, true);
@@ -1318,7 +1393,7 @@ function aiThinkLane(me, en, S, LZ){
       } else { const ne = nearestEnemy(u, 999); if (ne){ const d = dist(u,ne), k = Math.max(0, d-(R-2))/d; const px = u.x+(ne.x-u.x)*k, pz = u.z+(ne.z-u.z)*k; u.order = { kind:'amove', x:px, z:pz }; u.via = routeFor(u,px,pz); } }
     });
   }
-  rangedCommand(g('archer'), 'arrow'); rangedCommand(g('elf'), 'arrow'); rangedCommand(g('art'), 'stone'); rangedCommand(g('mage'), 'fire');
+  rangedCommand(g('archer'), 'arrow'); rangedCommand(g('elf'), 'arrow'); rangedCommand(g('art'), 'stone'); rangedCommand(g('mage'), 'fire'); rangedCommand(g('priest'), 'holy'); rangedCommand(g('dragon'), 'fire');
 
   // 기동 병력(기사·늑대기수): 측면 우회 → 적 원거리 급습, 창병은 피함
   const cav = ofRole(me, 'fast');
@@ -1382,8 +1457,8 @@ function showShop(){
     return `<tr><td>${T.icon}</td><td><b>${T.name}</b><div class="dsc">${T.race} · ${T.desc}</div>
       <div class="st">체력 ${gr('hp')} 공격 ${gr('atk')} 치명타 ${gr('crit')} 도망 ${gr('flee')}</div>
       <div class="tr">${(T.traits||[]).map(([n,d]) => `<span title="${d}">✦ ${n}<i> ${d}</i></span>`).join('')}</div></td><td class="pr">${T.price}💰</td>
-      <td><button data-m="${t}" ${B[t] ? '' : 'disabled'}>－</button></td><td class="n"><input class="num" type="number" inputmode="numeric" min="${R[t]-B[t]}" max="${R[t] + Math.min(MAX_UNITS - tot, Math.floor(gold/T.price))}" value="${R[t]}" data-i="${t}">${B[t] ? `<small>+${B[t]}</small>` : ''}</td>
-      <td><button data-p="${t}" ${gold >= T.price && tot < MAX_UNITS ? '' : 'disabled'}>＋</button></td></tr>`; }).join('');
+      <td><button data-m="${t}" ${B[t] ? '' : 'disabled'}>－</button></td><td class="n"><input class="num" type="number" inputmode="numeric" min="${R[t]-B[t]}" max="${Math.min(T.limit || 1e9, R[t] + Math.min(MAX_UNITS - tot, Math.floor(gold/T.price)))}" value="${R[t]}" data-i="${t}">${B[t] ? `<small>+${B[t]}</small>` : ''}</td>
+      <td><button data-p="${t}" ${gold >= T.price && tot < MAX_UNITS && !(T.limit && R[t] >= T.limit) ? '' : 'disabled'}>＋</button></td></tr>`; }).join('');
   card.innerHTML = `<h2>${series.round}판 상점</h2>
     <p style="font-size:12px;opacity:.8">병사 30%는 개인 특성(장사·날쌘·튼튼·용맹·겁쟁이·행운·노병·굼뜬)을 하나씩 랜덤으로 가지고 태어나요</p>
     <p>💰 <b>${gold}</b> 골드 · 병력 <b>${tot}</b>/${MAX_UNITS}명 · 전적 <span class="blue">${series.wins[PLAYER]}</span> : <span class="red">${series.wins[AI]}</span></p>
@@ -1391,12 +1466,12 @@ function showShop(){
     <div class="shopwrap"><table class="mx army shop">${rows}</table></div>
     <div class="row"><button id="bRand">🎲 남은 돈 랜덤 구매</button><button id="bUndo">이번 구매 취소</button></div>
     <div class="row"><button id="bQuit">← 메뉴</button><button class="primary" id="bGo" ${tot ? '' : 'disabled'}>배치하러 가기 →</button></div>`;
-  card.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const t = b.dataset.p; if (series.gold[PLAYER] >= TYPES[t].price && rosterCount(myRoster()) < MAX_UNITS){ series.gold[PLAYER] -= TYPES[t].price; myRoster()[t]++; series.bought[t]++; } showShop(); });
+  card.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const t = b.dataset.p; if (series.gold[PLAYER] >= TYPES[t].price && rosterCount(myRoster()) < MAX_UNITS && !(TYPES[t].limit && myRoster()[t] >= TYPES[t].limit)){ series.gold[PLAYER] -= TYPES[t].price; myRoster()[t]++; series.bought[t]++; } showShop(); });
   card.querySelectorAll('[data-i]').forEach(inp => { inp.onfocus = () => inp.select();
     inp.onchange = () => { const t = inp.dataset.i, T = TYPES[t], R = myRoster(), keep = R[t] - series.bought[t];
       let want = Math.max(keep, Math.floor(+inp.value || 0));
       const others = rosterCount(R) - R[t], money = series.gold[PLAYER] + series.bought[t]*T.price;
-      want = Math.min(want, keep + Math.floor(money / T.price), MAX_UNITS - others);
+      want = Math.min(want, keep + Math.floor(money / T.price), MAX_UNITS - others, T.limit || 1e9);
       const nb = want - keep; series.gold[PLAYER] = money - nb*T.price; series.bought[t] = nb; R[t] = want; showShop(); }; });
   card.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const t = b.dataset.m; if (series.bought[t] > 0){ series.bought[t]--; myRoster()[t]--; series.gold[PLAYER] += TYPES[t].price; } showShop(); });
   document.getElementById('bRand').onclick = () => { const before = Object.assign({}, myRoster()); const w = {}; ORDER_TYPES.forEach(t => w[t] = rnd(0.2, 1) * (t === 'troll' ? 0.15 : t === 'vamp' ? 0.2 : t === 'were' ? 0.3 : t === 'art' || t === 'mage' ? 0.35 : 1)); shopBuy(PLAYER, w); ORDER_TYPES.forEach(t => series.bought[t] += myRoster()[t] - before[t]); showShop(); };
@@ -1678,6 +1753,8 @@ function loop(now){
     if (u.alive){
       const y = unitY(u);
       u.mesh.position.set(u.x, y, u.z);
+      if (u.T.flyer){ u.mesh.position.y += u.T.flyer + Math.sin(now*0.003 + u.id)*0.4; if (u.model) u.model.rotation.z = Math.sin(now*0.002 + u.id)*0.06; }
+      if (u.T.stealth && u.team === AI){ const seen = u.revealT > 0 || units.some(e => e.alive && e.team === PLAYER && Math.abs(e.x-u.x) < 3 && Math.abs(e.z-u.z) < 3); u.mesh.visible = seen; }
       if (u.T.flight){
         u.lift = (u.lift||0) + ((u.flyT > 0 ? 1 : 0) - (u.lift||0)) * Math.min(1, dt*3);
         if (u.lift > 0.01){
