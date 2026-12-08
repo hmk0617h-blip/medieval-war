@@ -155,7 +155,7 @@ const TYPES = {
             desc:'하늘을 나는 기병. 강·능선을 무시하고 근접 공격을 안 받음. 뒤쪽 궁수·마법사·투석기를 기습. 화살에 약함' },
   mammoth:{ name:'매머드', icon:'🐘', race:'짐승', role:'melee', price:150, hp:750, dmg:32, range:1.9, cd:1.5, speed:2.1, r:1.5, armor:0.75, aggro:8, bonus:{inf:1.3, gob:1.5, skel:1.5, orc:1.2}, cleave:2.0, charge:1.6, howdah:{ range:9, dmg:9, cd:1.4 }, spacing:3.6, morale:170,
             desc:'등에 궁수 탑을 얹은 거대한 전투 짐승. 돌진으로 떼를 흩어버리고 등 위에서 화살을 쏨. 창병에 약함' },
-  dragon: { name:'드래곤', icon:'🐉', race:'용', role:'mage', price:220, hp:900, dmg:34, range:9, cd:2.6, speed:3.0, r:1.6, armor:0.6, aggro:14, bonus:{troll:1.3, golem:1.2, mammoth:1.2}, ranged:'fire', splash:3.0, melee:30, flyer:5.0, limit:1, spacing:4, morale:999,
+  dragon: { name:'드래곤', icon:'🐉', race:'용', role:'mage', price:220, hp:900, dmg:34, range:10, cd:2.6, speed:3.0, r:1.6, armor:0.6, aggro:14, bonus:{troll:1.3, golem:1.2, mammoth:1.2}, ranged:'fire', splash:3.0, melee:30, flyer:7.0, limit:1, spacing:4, morale:999,
             desc:'하늘의 지배자. 계속 날아다니며 불을 뿜어 넓게 태움. 근접 공격을 안 받음. 한 판에 1마리만. 궁수·엘프·마법사가 답' },
   troll: { name:'트롤',     icon:'🧌', race:'트롤', role:'melee', price:110, hp:700, dmg:40, range:1.7, cd:2.2, speed:2.0, r:1.1,  armor:0.8,  aggro:7,  bonus:{dwarf:1.2}, cleave:1.8, regen:4, spacing:2.8, morale:150,
            desc:'몽둥이 한 번에 여럿을 쓸어버리는 거인. 상처가 저절로 아묾. 불(마법사)에 약함' }
@@ -821,6 +821,40 @@ function attachWeapons(type, root){
 // GLB 로딩 → 팀별 템플릿
 const TEMPLATES = { [PLAYER]:{}, [AI]:{} };
 let modelsReady = 0, modelsWanted = 0;
+// 뼈대 없는 3D 모델(드래곤·그리폰·매머드)을 셰이더로 움직이게 함
+const STATIC_ANIM = { dragon:{ wings:true, legs:false }, griffon:{ wings:true, legs:true }, mammoth:{ wings:false, legs:true } };
+function prepStaticAnim(type, root){
+  root.traverse(o => { if (!o.isMesh) return;
+    const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
+    const dir = v => v.clone().transformDirection(inv).normalize();
+    const up = dir(new THREE.Vector3(0,1,0)), fwd = dir(new THREE.Vector3(0,0,1)), side = dir(new THREE.Vector3(1,0,0));
+    const pa = o.geometry.attributes.position; let mu=1e9, Mu=-1e9, ms=1e9, Ms=-1e9, mf=1e9, Mf=-1e9; const v = new THREE.Vector3();
+    for (let i=0;i<pa.count;i++){ v.fromBufferAttribute(pa, i); const a = v.dot(up), b = v.dot(side), c = v.dot(fwd);
+      if (a<mu) mu=a; if (a>Mu) Mu=a; if (b<ms) ms=b; if (b>Ms) Ms=b; if (c<mf) mf=c; if (c>Mf) Mf=c; }
+    o.userData.sa = { up: up.toArray(), fwd: fwd.toArray(), side: side.toArray(), minUp: mu, hUp: Mu-mu, cSide: (ms+Ms)/2, halfSide: (Ms-ms)/2, cFwd: (mf+Mf)/2, lenFwd: Mf-mf,
+      wings: STATIC_ANIM[type].wings ? 1 : 0, legs: STATIC_ANIM[type].legs ? 1 : 0 };
+  });
+}
+function applyStaticAnim(model, phase){
+  const list = [];
+  model.traverse(o => { if (!o.isMesh || !o.userData.sa) return; const sa = o.userData.sa;
+    const U = { uTime:{ value:0 }, uMove:{ value:0 }, uPhase:{ value:phase }, uUp:{ value:new THREE.Vector3().fromArray(sa.up) }, uFwd:{ value:new THREE.Vector3().fromArray(sa.fwd) }, uSide:{ value:new THREE.Vector3().fromArray(sa.side) },
+      uA:{ value:new THREE.Vector4(sa.minUp, sa.hUp, sa.cSide, sa.halfSide) }, uB:{ value:new THREE.Vector4(sa.cFwd, sa.lenFwd, sa.wings, sa.legs) } };
+    const one = m => { const k = m.clone(); k.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'uniform float uTime; uniform float uMove; uniform float uPhase; uniform vec3 uUp; uniform vec3 uFwd; uniform vec3 uSide; uniform vec4 uA; uniform vec4 uB;\n' +
+        sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float hU = (dot(transformed, uUp) - uA.x) / max(0.001, uA.y);
+        float sd = dot(transformed, uSide) - uA.z;
+        float fw = dot(transformed, uFwd) - uB.x;
+        if (uB.z > 0.5){ float w = abs(sd) / max(0.001, uA.w); float k = clamp((w - 0.22) / 0.78, 0.0, 1.0);
+          float fl = sin(uTime*7.0 + uPhase); transformed += uUp * (k*k * uA.w * 0.75 * fl) - uSide * (sign(sd) * k*k * uA.w * 0.12 * abs(fl)); }
+        if (uB.w > 0.5){ float leg = clamp(1.0 - hU/0.42, 0.0, 1.0); float front = fw > 0.0 ? 1.0 : 0.0; float right = sd > 0.0 ? 1.0 : 0.0;
+          float ph = uTime*6.5 + uPhase + 3.14159*mod(front + right, 2.0); float amp = uMove;
+          transformed += uFwd * (sin(ph) * leg*leg * uB.y * 0.09 * amp) + uUp * (max(0.0, cos(ph)) * leg * uA.y * 0.05 * amp); }`); };
+      k.customProgramCacheKey = () => 'staticAnim'; return k; };
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); list.push(U); });
+  return list;
+}
 function loadModels(){
   const ld = document.getElementById('loading');
   if (!THREE.GLTFLoader || !THREE.SkeletonUtils){ return; }
@@ -849,6 +883,7 @@ function loadModels(){
       root.position.x -= c.x; root.position.z -= c.z; root.position.y -= bb.min.y;
       wrap.updateMatrixWorld(true);
       if (nb) attachWeapons(type, root);
+      if (!nb && STATIC_ANIM[type]) prepStaticAnim(type, root);
       // 걷기 애니메이션의 앞으로 나아가는 움직임(루트 모션) 제거
       const clips = (gltf.animations || []).map(clip => {
         const cl = clip.clone();
@@ -883,6 +918,7 @@ function buildUnitMesh(type, team){
   const tpl = useModels ? TEMPLATES[team][type] : null;
   if (tpl){
     model = THREE.SkeletonUtils.clone(tpl.obj);
+    if (STATIC_ANIM[type]) model.userData.animU = applyStaticAnim(model, Math.random()*6.28);
     if (tpl.clips.length){ mixer = new THREE.AnimationMixer(model); action = mixer.clipAction(tpl.clips[0]); action.play(); action.time = Math.random()*tpl.clips[0].duration; }
   } else model = proceduralModel(type, team);
   g.add(model);
@@ -893,11 +929,11 @@ function buildUnitMesh(type, team){
   const hpG = new THREE.Group();
   const bg = new THREE.Mesh(new THREE.PlaneGeometry(1.1,.16), MAT.hpBg), fg = new THREE.Mesh(new THREE.PlaneGeometry(1.0,.1), MAT.hp[team]);
   bg.rotation.x = fg.rotation.x = -Math.PI/2; fg.position.y = .01; hpG.add(bg, fg); hpG.visible = false; if (type === 'troll') hpG.scale.set(1.8,1,1.8); else if (type === 'were' || type === 'vamp') hpG.scale.set(1.4,1,1.4); scene.add(hpG);
-  return { g, model, disc, ring, hpG, fg, mixer, action, arm: model.userData && model.userData.arm };
+  return { g, model, disc, ring, hpG, fg, mixer, action, arm: model.userData && model.userData.arm, animU: model.userData && model.userData.animU };
 }
 function attachMesh(u){
   const m = buildUnitMesh(u.type, u.team);
-  Object.assign(u, { mesh:m.g, model:m.model, disc:m.disc, ring:m.ring, hpG:m.hpG, fg:m.fg, mixer:m.mixer, action:m.action, arm:m.arm });
+  Object.assign(u, { mesh:m.g, model:m.model, disc:m.disc, ring:m.ring, hpG:m.hpG, fg:m.fg, mixer:m.mixer, action:m.action, arm:m.arm, animU:m.animU });
   m.g.position.set(u.x, 0, u.z); m.g.rotation.y = u.face;
 }
 function removeUnitMesh(u){ if (u.mesh) scene.remove(u.mesh); if (u.hpG) scene.remove(u.hpG); }
@@ -1752,8 +1788,15 @@ function loop(now){
     if (!u.mesh) continue;
     if (u.alive){
       const y = unitY(u);
+      const moving = Math.abs(u.vx) + Math.abs(u.vz) > 0.1;
       u.mesh.position.set(u.x, y, u.z);
-      if (u.T.flyer){ u.mesh.position.y += u.T.flyer + Math.sin(now*0.003 + u.id)*0.4; if (u.model) u.model.rotation.z = Math.sin(now*0.002 + u.id)*0.06; }
+      if (u.T.flyer){ const alt = u.T.flyer + Math.sin(now*0.0025 + u.id)*0.6; u.mesh.position.y += alt;
+        const turn = Math.atan2(Math.sin(u.face - (u.lastFace ?? u.face)), Math.cos(u.face - (u.lastFace ?? u.face))); u.lastFace = u.face;
+        u.bank = (u.bank||0) + (clamp(-turn*25, -0.5, 0.5) - (u.bank||0))*Math.min(1, dt*3);
+        if (u.model){ u.model.rotation.z = u.bank + Math.sin(now*0.002 + u.id)*0.05; u.model.rotation.x = moving ? 0.12 : Math.sin(now*0.0018 + u.id)*0.05; }
+        if (u.disc){ u.disc.position.y = 0.05 - alt; u.disc.scale.setScalar(1.3); } if (u.ring) u.ring.position.y = 0.07 - alt; }
+      if (u.animU){ const mv = moving ? 1 : (u.T.flyer ? 0 : 0.0); u.animMove = (u.animMove||0) + (mv - (u.animMove||0))*Math.min(1, dt*5);
+        for (const U of u.animU){ U.uTime.value = now*0.001*(u.T.flyer && !moving ? 0.7 : 1); U.uMove.value = u.animMove; } }
       if (u.T.stealth && u.team === AI){ const seen = u.revealT > 0 || units.some(e => e.alive && e.team === PLAYER && Math.abs(e.x-u.x) < 3 && Math.abs(e.z-u.z) < 3); u.mesh.visible = seen; }
       if (u.T.flight){
         u.lift = (u.lift||0) + ((u.flyT > 0 ? 1 : 0) - (u.lift||0)) * Math.min(1, dt*3);
@@ -1768,10 +1811,9 @@ function loop(now){
         } else if (u.wings) u.wings.forEach(w => w.visible = false);
       }
       let dr = u.face - u.mesh.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); u.mesh.rotation.y += dr*Math.min(1, dt*10);
-      const moving = Math.abs(u.vx) + Math.abs(u.vz) > 0.1;
       u.fighting = Math.max(0, (u.fighting||0) - dt);
       if (u.mixer){ u.action.timeScale = moving ? clamp(speedOf(u)/2.2, 0.6, 2.2) : u.fighting > 0 ? 1.4 : 0.12; u.mixer.update(dt*(phase === 'battle' && !paused ? speedMul : (phase === 'deploy' ? 1 : 0))); }
-      else { u.anim += dt*(moving ? 12 : 2); if (moving && u.type !== 'art') u.mesh.position.y += Math.abs(Math.sin(u.anim))*0.08; }
+      else { u.anim += dt*(moving ? (u.animU ? 6.5 : 12) : 2); if (moving && u.type !== 'art') u.mesh.position.y += Math.abs(Math.sin(u.anim))*(u.animU ? 0.12 : 0.08); }
       if (u.fighting > 0 && u.type !== 'art') u.model.position.z = Math.max(0, Math.sin(now*0.015))*0.12; else u.model.position.z = 0;
       if (u.armT){ u.armT -= dt; if (u.armT <= 0){ u.armT = 0; if (u.arm) u.arm.rotation.x = -.55; } }
       const frac = Math.max(0, u.hp/u.T.hp);
