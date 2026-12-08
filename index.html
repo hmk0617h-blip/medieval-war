@@ -133,7 +133,7 @@ const TYPES = {
   were:  { name:'늑대인간', icon:'🌕', race:'괴물', role:'fast', price:45, hp:230, dmg:24, range:1.3, cd:0.9, speed:4.0, r:0.6, armor:0.9, aggro:9, bonus:{archer:1.5, elf:1.4, mage:1.6, gob:1.3, art:1.5}, regen:3, spacing:1.7, morale:160,
            desc:'보름달의 괴물. 기사보다 빠르고 상처가 저절로 나음. 뒤로 돌아 궁수·마법사 사냥. 창병·불에 약함' },
   vamp:  { name:'드라큘라', icon:'🧛', race:'뱀파이어', role:'melee', price:80, hp:300, dmg:26, range:1.3, cd:1.0, speed:3.0, r:0.55, armor:0.7, aggro:9, bonus:{inf:1.2, spear:1.3, dwarf:1.2}, lifesteal:0.6, fear:8, spacing:2.2, morale:999,
-           desc:'흡혈귀 군주. 때릴 때마다 피를 빨아 회복, 근처 적이 겁에 질려 사기가 떨어짐. 절대 도망 안 침. 마법사 불에 매우 약함' },
+           desc:'흡혈귀 군주. 첫 공격 뒤 15초간 박쥐 날개로 날아다님. 때릴 때마다 피를 빨아 회복, 근처 적은 겁에 질림. 마법사 불·화살에 약함' },
   elite: { name:'근위 기사', icon:'⚜️', race:'인간', role:'melee', price:55, hp:280, dmg:24, range:1.3, cd:1.0, speed:2.4, r:0.5, armor:0.4, aggro:8, bonus:{troll:1.4, vamp:1.4, were:1.4, orc:1.2}, spacing:1.45, morale:220,
            desc:'왕의 근위대. 금장 판금과 장검. 괴물 사냥꾼이며 근접 공격을 받아넘김. 주변 아군의 사기를 지켜줌' },
   troll: { name:'트롤',     icon:'🧌', race:'트롤', role:'melee', price:110, hp:700, dmg:40, range:1.7, cd:2.2, speed:2.0, r:1.1,  armor:0.8,  aggro:7,  bonus:{dwarf:1.2}, cleave:1.8, regen:4, spacing:2.8, morale:150,
@@ -153,7 +153,7 @@ const EXTRA = {
   mage:  { crit:.12, traits:[['화염구','범위 피해, 갑옷 무시'],['마력 폭주','12% 확률로 1.8배 폭발']] },
   art:   { crit:.08, traits:[['공성','뭉친 적에게 강함'],['초장거리','가장 멀리 쏨']] },
   were:  { crit:.15, dodge:.10, hunter:1.6, frenzy:.35, traits:[['재생','상처가 저절로 나음'],['광란','체력 35% 이하면 공격·속도 상승'],['사냥꾼','도망치는 적에게 1.6배']] },
-  vamp:  { crit:.15, traits:[['흡혈','준 피해의 60% 회복'],['공포','주변 적 사기 감소'],['불사의 군주','절대 도망 안 침']] },
+  vamp:  { crit:.15, flight:15, traits:[['박쥐 비행','첫 공격 후 15초 동안 날아다님: 근접 공격을 안 받고, 지형 무시, 2배 빠름'],['흡혈','준 피해의 60% 회복'],['공포','주변 적 사기 감소'],['불사의 군주','절대 도망 안 침']] },
   elite: { crit:.25, critMul:2.0, parry:.25, banner:6, traits:[['결투가','트롤·늑대인간·드라큘라에게 1.4배'],['받아넘기기','근접 공격 25% 막음'],['치명 일격','치명타 25%'],['깃발','주변 아군 사기 유지']] },
   troll: { crit:.05, stoneSkin:.5, traits:[['쓸어치기','한 번에 여럿 공격'],['재생','초당 4 회복'],['돌가죽','화살 피해 반감'],['불에 약함','마법사에게 2배']] }
 };
@@ -945,6 +945,8 @@ function attackOrder(list, enemy){ list.forEach(u => { u.order = { kind:'attack'
 function facingDot(def, att){ const fx = Math.sin(def.face), fz = Math.cos(def.face), ax = att.x-def.x, az = att.z-def.z, l = Math.hypot(ax,az)||1; return (fx*ax + fz*az)/l; }
 function damage(att, def, base, kind){   // kind: melee | arrow | fire | stone
   if (!def.alive) return;
+  if (kind === 'melee' && !canHit(att, def)) return;
+  if (att.T.flight && !att.flew && att.alive){ att.flew = true; att.flyT = att.T.flight; floatText(att, '🦇 비행 15초!', '#d9a6ff', 1.3); Snd.cry('evil', 1); }
   if (kind === 'melee'){
     if (def.T.dodge && !def.routing && Math.random() < def.T.dodge){ floatText(def, '회피', '#9fe0ff'); return; }
     if (def.T.parry && !def.routing && Math.random() < def.T.parry){ floatText(def, '막음!', '#ffe08a'); Snd.clash(); return; }
@@ -986,13 +988,15 @@ function killUnit(def, att){
   if (def.T.price >= 50) floatText(def, TYPES[def.type].name + ' 쓰러짐!', def.team === PLAYER ? '#ff8a8a' : '#8ab4ff', 1.6);
 }
 function moraleHit(u, v){ if (!u.alive) return; u.morale -= u.stance === 'wall' ? v*0.7 : v; }
+const canHit = (a, e) => !(e.flyT > 0) || !!a.T.ranged || a.flyT > 0;
 function nearestEnemy(u, radius, filter){
   let best = null, bd = radius;
-  for (const e of units){ if (!e.alive || e.team === u.team || (filter && !filter(e))) continue; const d = dist(u,e) - e.T.r; if (d < bd){ bd = d; best = e; } }
+  for (const e of units){ if (!e.alive || e.team === u.team || (filter && !filter(e)) || (u.T && !canHit(u, e))) continue; const d = dist(u,e) - e.T.r; if (d < bd){ bd = d; best = e; } }
   return best;
 }
 function effRange(u, t){ const dh = heightAt(u.x,u.z) - heightAt(t.x,t.z); return u.T.ranged ? u.T.range * (1 + clamp(dh, 0, 3)*0.07) : u.T.range; }
 function speedOf(u){
+  if (u.flyT > 0) return u.T.speed * u.spdMul * 2;
   let s = u.T.speed * u.spdMul * (u.T.frenzy && u.hp < u.T.hp*u.T.frenzy ? 1.3 : 1);
   if (inRiver(u.x,u.z) && !onBridge(u.x,u.z)) s *= 0.4;
   if (inRough(u.x,u.z)) s *= 0.3;
@@ -1083,12 +1087,14 @@ function updateUnit(u, dt){
     return;
   }
   const T = u.T, o = u.order;
+  if (u.flyT > 0){ u.flyT -= dt; if (u.flyT <= 0){ u.flyT = 0; floatText(u, '착지', '#cccccc'); } }
+  if (o.kind === 'attack' && o.unit && !canHit(u, o.unit)){ u.order = { kind:'hold', x:u.x, z:u.z }; u.target = null; }
   if (T.regen && u.hitT > 3) u.hp = Math.min(T.hp, u.hp + T.regen*dt);
   if (T.banner){ u.banT = (u.banT||0) + dt; if (u.banT > 1){ u.banT = 0; units.forEach(o => { if (o.alive && o.team === u.team && !o.routing && dist(o,u) < T.banner) o.morale = Math.min(o.mor0, o.morale + 3); }); } }
   if (T.fear){ u.fearT = (u.fearT||0) + dt; if (u.fearT > 0.5){ units.forEach(e => { if (e.alive && e.team !== u.team && !e.routing && dist(e,u) < T.fear) moraleHit(e, 1.6); }); u.fearT = 0; } }
   if (o.kind === 'attack'){ if (o.unit && o.unit.alive) u.target = o.unit; else { u.order = { kind:'hold', x:u.x, z:u.z }; u.target = null; } }
   else if (o.kind === 'move') u.target = null;
-  else if (!u.target || !u.target.alive || dist(u,u.target) > T.aggro + 4) u.target = nearestEnemy(u, T.aggro);
+  else if (!u.target || !u.target.alive || dist(u,u.target) > T.aggro + 4 || !canHit(u, u.target)) u.target = nearestEnemy(u, T.aggro);
 
   // 다리 경유
   if (u.via.length && (o.kind === 'move' || (!u.target && o.kind === 'amove') || o.kind === 'attack')){
@@ -1672,6 +1678,18 @@ function loop(now){
     if (u.alive){
       const y = unitY(u);
       u.mesh.position.set(u.x, y, u.z);
+      if (u.T.flight){
+        u.lift = (u.lift||0) + ((u.flyT > 0 ? 1 : 0) - (u.lift||0)) * Math.min(1, dt*3);
+        if (u.lift > 0.01){
+          u.mesh.position.y += u.lift*(2.6 + Math.sin(now*0.004 + u.id)*0.35);
+          if (!u.wings){ const H = MODEL_FIX[u.type] ? MODEL_FIX[u.type].h : 1.9, sh = new THREE.Shape();
+            sh.moveTo(0,0); sh.lineTo(1.5,0.5); sh.lineTo(1.25,0.05); sh.lineTo(1.0,0.25); sh.lineTo(0.75,-0.1); sh.lineTo(0.45,0.12); sh.lineTo(0,-0.35); sh.lineTo(0,0);
+            const wm = new THREE.MeshLambertMaterial({ color:0x221522, side:THREE.DoubleSide }), wg = new THREE.ShapeGeometry(sh);
+            u.wings = [1,-1].map(sd => { const piv = new THREE.Group(); const w = new THREE.Mesh(wg, wm); w.scale.set(sd*H*0.75, H*0.75, 1); piv.add(w); piv.position.set(sd*0.12, H*0.72, -0.12); u.mesh.add(piv); return piv; }); }
+          const flap = Math.sin(now*0.022 + u.id)*0.7;
+          u.wings.forEach((w, i) => { w.visible = true; w.rotation.y = (i ? -1 : 1)*(0.35 + flap*0.5); w.rotation.z = (i ? 1 : -1)*flap*0.25; });
+        } else if (u.wings) u.wings.forEach(w => w.visible = false);
+      }
       let dr = u.face - u.mesh.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); u.mesh.rotation.y += dr*Math.min(1, dt*10);
       const moving = Math.abs(u.vx) + Math.abs(u.vz) > 0.1;
       u.fighting = Math.max(0, (u.fighting||0) - dt);
